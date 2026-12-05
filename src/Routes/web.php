@@ -115,7 +115,7 @@ Route::middleware(['web'])
 
         // Login
         Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
-        Route::post('login', [LoginController::class, 'login']);
+        Route::post('login', [LoginController::class, 'login'])->middleware('throttle:userauth-login-ip');
 
         Route::any('no-permission', [PermissionController::class, 'noPermission'])->name('no-permission');
 

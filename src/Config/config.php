@@ -140,6 +140,10 @@ return [
     // Passkey) | 'nie' (für alle gesperrt, z. B. nur OIDC); jeder andere Wert wirkt wie 'immer'
     'passwort_login' => env('USERAUTH_PASSWORT_LOGIN', 'immer'),
 
+    // Drosselung je IP für POST /login: höchstens so viele Anmeldeversuche je Minute und IP (z. B. 30),
+    // zusätzlich zur Drosselung je Kennung. Leer/null (Standard), 0 oder kein ganzzahliger Wert > 0 = aus.
+    'login_limit_je_ip' => env('USERAUTH_LOGIN_LIMIT_JE_IP'),
+
     // Selbstregistrierung per E-Mail und Passwort (Routen /register …; aus = Routen liefern 404)
     'registration' => [
         // Schaltet Registrierung, Bestätigungslink und „Link erneut anfordern“ ein/aus
