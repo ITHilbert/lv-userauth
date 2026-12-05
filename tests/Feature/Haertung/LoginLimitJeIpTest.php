@@ -70,6 +70,29 @@ final class LoginLimitJeIpTest extends TestCase
         $this->assertGuest();
     }
 
+    // AK1: 429 nennt `Retry-After`, das Zeitfenster beträgt 60 s (Spec „Lösung“)
+    public function test_ak1_429_traegt_retry_after_und_das_fenster_endet_nach_60_sekunden(): void
+    {
+        config()->set('userauth.login_limit_je_ip', 30);
+        $this->versucheMitVerschiedenenKennungen(30, self::IP);
+
+        $this->neueSitzung();
+        $this->withServerVariables(['REMOTE_ADDR' => self::IP]);
+        $antwort = $this->from('/login')->anmelden('email', 'k31@example.test', 'falsch');
+
+        $antwort->assertStatus(429);
+        $this->assertTrue($antwort->headers->has('Retry-After'), 'Die 429-Antwort trägt keinen Retry-After-Header.');
+        $wartezeit = (int) $antwort->headers->get('Retry-After');
+        $this->assertGreaterThan(0, $wartezeit);
+        $this->assertLessThanOrEqual(60, $wartezeit);
+
+        $this->travel(59)->seconds();
+        $this->assertSame(429, $this->versuch('nach-59s@example.test', 'email', self::IP)[0], 'Nach 59 s läuft das Fenster noch.');
+
+        $this->travel(2)->seconds();
+        $this->assertSame(302, $this->versuch('nach-61s@example.test', 'email', self::IP)[0], 'Nach 61 s ist das Fenster abgelaufen.');
+    }
+
     /**
      * Option aus: nicht gesetzt, null, leer, 0, ungültig (Spec „Lösung“).
      *
