@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use ITHilbert\UserAuth\Application\Auth\AnmeldeEinstellungen;
 use ITHilbert\UserAuth\Application\Auth\Contracts\KontoZurKennung;
+use ITHilbert\UserAuth\Domain\Auth\AnmeldeModus;
+use ITHilbert\UserAuth\Infrastructure\Auth\StandardGuard;
 
 trait ThrottlesLogins
 {
@@ -120,10 +122,13 @@ trait ThrottlesLogins
     }
 
     /**
-     * Schlüssel des einzigen Kontos zur Kennung (dieselbe Suche wie die Anmeldung), sonst null; je Anfrage gemerkt.
+     * Schlüssel des Kontos, nach dem die Drosselung zählt, sonst null; je Anfrage gemerkt.
      *
-     * Schlägt die Suche fehl (z. B. fehlende Spalte `benutzername`), zählt die Drosselung je Kennung; den Fehler
-     * meldet die Anmeldung selbst wie bisher.
+     * Zuerst das einzige Konto zur Kennung (dieselbe Suche wie die Anmeldung). Im Modus `email` ohne Unique-Index
+     * kann eine E-Mail mehrfach vergeben sein: Dann zählt das Konto, das die Anmeldung wählt (derselbe User-Provider
+     * wie der Guard), damit Schreibvarianten der E-Mail die Sperre nicht umgehen (#2768).
+     * Schlägt die Suche fehl (z. B. fehlende Spalte `benutzername`, ungültiges UTF-8 gegen MariaDB), zählt die
+     * Drosselung je Kennung; den Fehler meldet die Anmeldung selbst wie bisher.
      */
     private function kontoDerDrosselung(Request $request): int|string|null
     {
@@ -135,17 +140,41 @@ trait ThrottlesLogins
 
         $kennung = $request->input($this->username());
 
+        $modus = app(AnmeldeEinstellungen::class)->modus();
+
         try {
             $konto = is_string($kennung)
-                ? app(KontoZurKennung::class)->finden(app(AnmeldeEinstellungen::class)->modus(), $kennung)
+                ? app(KontoZurKennung::class)->finden($modus, $kennung)
                 : null;
         } catch (\RuntimeException) {
             $konto = null;
         }
 
+        if ($konto === null && $modus === AnmeldeModus::Email && is_string($kennung)) {
+            $konto = $this->kontoDerAnmeldung($modus, $kennung);
+        }
+
         $request->attributes->set(self::KONTO_ATTRIBUT, $konto);
 
         return $konto;
+    }
+
+    /**
+     * Konto, das die Anmeldung im Modus `email` wählen würde: dieselbe Provider-Suche wie der Guard (#2768).
+     * Fehler der Suche (falsch konfigurierter Guard, QueryException) ergeben null, nie einen Abbruch.
+     */
+    private function kontoDerAnmeldung(AnmeldeModus $modus, string $kennung): int|string|null
+    {
+        try {
+            $nutzer = app(StandardGuard::class)->sessionGuard()->getProvider()
+                ->retrieveByCredentials([$modus->feld() => $kennung]);
+        } catch (\RuntimeException) {
+            return null;
+        }
+
+        $schluessel = $nutzer?->getAuthIdentifier();
+
+        return is_int($schluessel) || is_string($schluessel) ? $schluessel : null;
     }
 
     /**

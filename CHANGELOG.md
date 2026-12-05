@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.8.1 – 2026-12-05
+
+### Sicherheit
+- Modus `email` ohne Unique-Index auf `users.email`: Eine mehrfach vergebene E-Mail zählt in der Login-Drosselung nach dem Konto, das die Anmeldung wählt; Schreibvarianten (U+200B, Akzente, Vollbreite) umgehen die Sperre damit nicht mehr. Mit Unique-Index ändert sich nichts (#2768).
+
 ## 4.8.0 – 2026-12-05
 
 ### Neu
