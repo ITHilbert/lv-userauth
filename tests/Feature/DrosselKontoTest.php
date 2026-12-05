@@ -90,7 +90,8 @@ final class DrosselKontoTest extends TestCase
     }
 
     /**
-     * AK5 (#2608), Randfall: Eine E-Mail mehrerer Konten hat kein eindeutiges Konto und wird je Kennung gedrosselt.
+     * AK5 (#2608) / AK7 (#2768), Randfall: Eine E-Mail mehrerer Konten (Modus email) zählt nach dem Konto, das die Anmeldung wählt;
+     * die Sperre trifft diese Kennung, eine andere E-Mail bleibt frei.
      */
     public function test_ak5_mehrdeutige_email_zaehlt_je_kennung(): void
     {

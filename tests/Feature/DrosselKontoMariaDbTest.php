@@ -125,6 +125,58 @@ final class DrosselKontoMariaDbTest extends TestCase
     }
 
     /**
+     * AK7 (#2768): Ohne Unique-Index auf users.email und mit zwei Konten derselben E-Mail zählen Varianten dieser
+     * E-Mail auf das Konto, das die Anmeldung wählt; der 6. Versuch mit normaler Schreibweise und richtigem Passwort
+     * ist gesperrt.
+     */
+    #[DataProvider('cacheOrte')]
+    public function test_ak7_varianten_einer_mehrfach_vergebenen_email_sperren_das_gewaehlte_konto(string $cache): void
+    {
+        $this->cacheWaehlen($cache);
+        $this->modus('email');
+        $this->emailIndexEntfernen();
+        $this->konto('erster', self::EMAIL);
+        $this->konto('zweiter', self::EMAIL);
+        $varianten = [
+            self::EMAIL."\u{200B}",
+            "ma\u{200B}x@example.test",
+            'máx@example.test',
+            "\u{FF4D}ax@example.test",
+            'max@exámple.test',
+        ];
+
+        // Gegenprobe Aufbau: Die Datenbank ordnet jede Variante beiden Konten zu (mehrdeutig).
+        foreach ($varianten as $variante) {
+            $this->assertSame(2, User::query()->where('email', $variante)->count(), "Variante {$variante}");
+        }
+
+        // Gegenprobe: Nach 4 Fehlversuchen mit Varianten ist die normale Schreibweise nicht gesperrt.
+        $andereIp = $this->neueIp();
+        foreach (array_slice($varianten, 0, 4) as $variante) {
+            $this->versuch($variante, 'email', $andereIp);
+        }
+        $this->neueSitzung();
+        $this->withServerVariables(['REMOTE_ADDR' => $andereIp]);
+        $this->anmelden('email', self::EMAIL)->assertRedirect('/');
+        $this->assertAuthenticated();
+        $this->assertSame(self::EMAIL, auth()->user()?->email);
+
+        foreach ($varianten as $variante) {
+            [$status, , $meldungen] = $this->versuch($variante);
+            $this->assertSame(302, $status);
+            $this->assertNotSame([$this->sperrText()], $meldungen['email'] ?? [], "Variante {$variante} ist ein gewöhnlicher Fehlversuch");
+        }
+
+        $this->neueSitzung();
+        $this->withServerVariables(['REMOTE_ADDR' => self::IP]);
+        $antwort = $this->anmelden('email', self::EMAIL, self::PW, json: true);
+
+        $this->assertSame(429, $antwort->getStatusCode(), '6. Versuch mit normaler Schreibweise und richtigem Passwort ist gesperrt');
+        $this->assertSame([$this->sperrText()], $antwort->json('errors.email'));
+        $this->assertGuest();
+    }
+
+    /**
      * AK6 (#2608): Ungültiges UTF-8 in der Kennung führt nicht zu einem 500.
      */
     #[DataProvider('modi')]
