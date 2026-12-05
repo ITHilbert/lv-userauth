@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.8.0 – 2026-12-05
+
+### Neu
+- Optionale Drosselung je IP für `POST /login`: `userauth.login_limit_je_ip` (`USERAUTH_LOGIN_LIMIT_JE_IP`, z. B. `30`) begrenzt die Anfragen je Minute und IP unabhängig von der Kennung, darüber 429 (Middleware `LoginLimitJeIp`). Standard aus – für bestehende Apps ändert sich nichts (#2765).
+
 ## 4.7.5 – 2026-12-04
 
 ### Sicherheit

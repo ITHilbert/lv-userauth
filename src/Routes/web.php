@@ -25,6 +25,7 @@ use ITHilbert\UserAuth\Http\Middleware\EnsureOidcEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsurePasskeyEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsureRegistrationEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsureSocialLoginEnabled;
+use ITHilbert\UserAuth\Http\Middleware\LoginLimitJeIp;
 use ITHilbert\UserAuth\Http\Middleware\VerbietetImpersonate;
 use ITHilbert\UserAuth\Http\Middleware\VerlangtPasskeyBestaetigung;
 
@@ -115,7 +116,7 @@ Route::middleware(['web'])
 
         // Login
         Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
-        Route::post('login', [LoginController::class, 'login']);
+        Route::post('login', [LoginController::class, 'login'])->middleware(LoginLimitJeIp::class);
 
         Route::any('no-permission', [PermissionController::class, 'noPermission'])->name('no-permission');
 
