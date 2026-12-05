@@ -232,21 +232,12 @@ class UserAuthServiceProvider extends ServiceProvider
      * Drosselung „Passwort vergessen“ (Anfordern, Zurücksetzen) und Registrierung (Registrieren, Link erneut
      * anfordern): je IP 5 Anfragen pro Minute,
      * getrennt gezählt (benannte Limiter, sonst teilen sich alle `throttle:x,y`-Routen einen Zähler).
-     *
-     * `userauth-login-ip` (POST /login, #2765): optional je IP `userauth.login_limit_je_ip` Anfragen pro Minute,
-     * zur Anfragezeit gelesen; nur eine ganze Zahl > 0 schaltet ihn ein, sonst ohne Limit.
      */
     protected function registerRateLimiters(): void
     {
         foreach (['userauth-passwort-anfordern', 'userauth-passwort-zuruecksetzen', 'userauth-registrieren', 'userauth-registrierung-link'] as $name) {
             RateLimiter::for($name, static fn (Request $request): Limit => Limit::perMinute(5)->by((string) $request->ip()));
         }
-
-        RateLimiter::for('userauth-login-ip', static function (Request $request): Limit {
-            $limit = filter_var(config('userauth.login_limit_je_ip'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-            return $limit === false ? Limit::none() : Limit::perMinute($limit)->by((string) $request->ip());
-        });
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ITHilbert\UserAuth\Tests\Feature\Haertung;
 
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ITHilbert\UserAuth\Tests\Fixtures\User;
 use ITHilbert\UserAuth\Tests\Support\DrosselHilfen;
@@ -125,5 +126,44 @@ final class LoginLimitJeIpTest extends TestCase
             $this->assertNotSame(429, $status, 'Versuch '.($i + 1).' der anderen IP liegt in ihrem eigenen Limit.');
         }
         $this->assertSame(429, $this->versuch('b31@example.test', 'email', self::ANDERE_IP)[0], 'Die andere IP hat ihren eigenen Zähler mit demselben Limit.');
+    }
+
+    // AK4: ohne Option keine Zählung je IP, also keine X-RateLimit-Header
+    public function test_ak4_ohne_option_traegt_die_antwort_keine_ratelimit_header(): void
+    {
+        config()->set('userauth.login_limit_je_ip', null);
+
+        $this->neueSitzung();
+        $this->withServerVariables(['REMOTE_ADDR' => self::IP]);
+        $antwort = $this->from('/login')->anmelden('email', 'ohne-header@example.test', 'falsch');
+
+        $antwort->assertStatus(302);
+        $antwort->assertHeaderMissing('X-RateLimit-Limit');
+        $antwort->assertHeaderMissing('X-RateLimit-Remaining');
+    }
+
+    // AK4: Login hängt nicht an einer Registrierung im RateLimiter-Singleton
+    public function test_ak4_ohne_option_funktioniert_login_nach_neuaufbau_des_ratelimiters(): void
+    {
+        config()->set('userauth.login_limit_je_ip', null);
+        $this->app->forgetInstance(RateLimiter::class);
+
+        [$status] = $this->versuch('neuaufbau@example.test', 'email', self::IP);
+
+        $this->assertNotSame(500, $status);
+        $this->assertSame(302, $status, 'Gewöhnlicher Fehlversuch.');
+    }
+
+    // AK4 (mit AK1): auch mit Option greift das Limit nach dem Neuaufbau des RateLimiters weiter
+    public function test_ak4_mit_option_greift_das_limit_nach_neuaufbau_des_ratelimiters(): void
+    {
+        config()->set('userauth.login_limit_je_ip', 30);
+        $this->app->forgetInstance(RateLimiter::class);
+
+        foreach ($this->versucheMitVerschiedenenKennungen(30, self::IP) as $i => $status) {
+            $this->assertSame(302, $status, 'Gegenprobe: Versuch '.($i + 1).' ist ein gewöhnlicher Fehlversuch.');
+        }
+
+        $this->assertSame(429, $this->versuch('k31@example.test', 'email', self::IP)[0]);
     }
 }
