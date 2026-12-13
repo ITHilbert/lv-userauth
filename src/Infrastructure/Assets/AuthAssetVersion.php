@@ -20,9 +20,17 @@ final class AuthAssetVersion
 
     private ?string $passkeyJsVersion = null;
 
+    private readonly string $assetVerzeichnis;
+
+    /** @param  ?string  $assetVerzeichnis  Ordner mit `css/` und `js/`; Standard: `src/Resources/assets` des Pakets. */
+    public function __construct(?string $assetVerzeichnis = null)
+    {
+        $this->assetVerzeichnis = rtrim($assetVerzeichnis ?? dirname(__DIR__, 2).'/Resources/assets', '/');
+    }
+
     public function cssPath(): string
     {
-        return dirname(__DIR__, 2).'/Resources/assets/css/userauth.css';
+        return $this->assetVerzeichnis.'/css/userauth.css';
     }
 
     public function cssVersion(): string
@@ -32,7 +40,7 @@ final class AuthAssetVersion
 
     public function verwaltungCssPath(): string
     {
-        return dirname(__DIR__, 2).'/Resources/assets/css/userauth-verwaltung.css';
+        return $this->assetVerzeichnis.'/css/userauth-verwaltung.css';
     }
 
     public function verwaltungCssVersion(): string
@@ -42,7 +50,7 @@ final class AuthAssetVersion
 
     public function passkeyJsPath(): string
     {
-        return dirname(__DIR__, 2).'/Resources/assets/js/passkey.js';
+        return $this->assetVerzeichnis.'/js/passkey.js';
     }
 
     public function passkeyJsVersion(): string

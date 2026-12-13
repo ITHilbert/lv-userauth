@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.9.2 – 2026-12-13
+
+### Intern
+- Tests liefen unter paratest gelegentlich rot (500 „Unable to locate file in Vite manifest“, fehlende `userauth-verwaltung.css`): `ViteEintraegeTest` schreibt sein Manifest in einen eigenen public-Pfad je Test statt in die geteilte Testbench-`public/`, `VerwaltungCssTest` (Randfall 2) benennt die Paket-CSS nicht mehr um. `AuthAssetVersion` nimmt dafür ein optionales Asset-Verzeichnis im Konstruktor; ohne Argument unverändert (#3329).
+
 ## 4.9.1 – 2026-12-13
 
 ### Intern

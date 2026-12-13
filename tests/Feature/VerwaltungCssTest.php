@@ -114,20 +114,28 @@ final class VerwaltungCssTest extends TestCase
     }
 
     // Randfall 2
+    // Regression #3329: Die fehlende Datei wird über einen eigenen leeren Asset-Ordner nachgestellt,
+    // die echte Paketdatei wird nicht mehr umbenannt (parallele Prozesse sahen sie sonst nicht).
     public function test_randfall2_fehlende_datei_gibt_404_version_null_und_seiten_rendern_weiter(): void
     {
         $this->verwaltungAufbauen('cssviews/stack');
-        $this->assertFileExists($this->cssPfad(), 'Aufbau: Datei da, bevor sie entfernt wird');
+        $this->assertFileExists($this->cssPfad(), 'Aufbau: echte Datei da');
         $this->get(route('userauth.assets.verwaltung'))->assertOk();
 
-        $versteckt = $this->cssPfad().'.weg';
-        rename($this->cssPfad(), $versteckt);
+        $leer = sys_get_temp_dir().'/userauth-assets-leer-'.bin2hex(random_bytes(6));
+        mkdir($leer, 0777, true);
         try {
+            $this->app->instance(AuthAssetVersion::class, new AuthAssetVersion($leer));
+
             $this->get(route('userauth.assets.verwaltung'))->assertNotFound();
-            $this->assertSame('0', (new AuthAssetVersion)->verwaltungCssVersion());
+            $this->assertFileExists($this->cssPfad(), 'echte Paketdatei bleibt während des Tests an ihrem Ort');
+            $this->assertSame('0', app(AuthAssetVersion::class)->verwaltungCssVersion());
             $this->actingAs($this->admin)->get(route('role.create'))->assertOk();
+            $this->assertFileExists($this->cssPfad());
         } finally {
-            rename($versteckt, $this->cssPfad());
+            if (is_dir($leer)) {
+                rmdir($leer);
+            }
         }
     }
 
