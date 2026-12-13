@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ITHilbert\UserAuth\Tests\Feature;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Vite;
 use ITHilbert\UserAuth\Tests\TestCase;
 use ReflectionProperty;
@@ -19,11 +20,18 @@ final class ViteEintraegeTest extends TestCase
     /** public/ der Testbench, die sich alle paratest-Prozesse teilen. */
     private string $geteiltePublic;
 
+    /** Eigene public/ dieses Tests (Temp-Ordner), damit parallele Prozesse das Manifest nie sehen. */
+    private string $eigenePublic;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->geteiltePublic = $this->app->basePath('public');
+
+        $this->eigenePublic = sys_get_temp_dir().'/userauth-vite-'.getmypid().'-'.bin2hex(random_bytes(4));
+        mkdir($this->eigenePublic, 0777, true);
+        $this->app->usePublicPath($this->eigenePublic);
 
         $this->manifestPfad = public_path('build/manifest.json');
         $this->manifestEntfernen();
@@ -33,6 +41,7 @@ final class ViteEintraegeTest extends TestCase
     protected function tearDown(): void
     {
         $this->manifestEntfernen();
+        (new Filesystem)->deleteDirectory($this->eigenePublic);
         parent::tearDown();
     }
 
