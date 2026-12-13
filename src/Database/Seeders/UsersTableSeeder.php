@@ -8,17 +8,25 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use ITHilbert\UserAuth\Domain\Registrierung\RegistrierungsModus;
 use ITHilbert\UserAuth\Domain\Zugriff\Rolle;
 
 /**
  * Legt ein Admin-Konto nur an, wenn die Tabelle users komplett leer ist (auch ohne soft-gelöschte
  * Zeilen) und die App unter einer .lan-Domain oder einem lokalen Host (localhost, 127.0.0.1, ::1) läuft. Vorhandene Benutzer werden nie angetastet.
+ * Im Registrierungsmodus `erster` (#3320) legt er kein Konto an: Das erste Konto entsteht über /register.
  */
 class UsersTableSeeder extends Seeder
 {
     public function run(): void
     {
         if (DB::table('users')->exists()) {
+            return;
+        }
+
+        if (RegistrierungsModus::ausWert(config('userauth.registration.enabled', false)) === RegistrierungsModus::Erster) {
+            $this->command?->info('Kein Admin-Konto angelegt: Registrierungsmodus erster – das erste Konto entsteht über /register und wird Administrator.');
+
             return;
         }
 

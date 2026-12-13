@@ -25,6 +25,18 @@ interface RegistrierungsKonten
     public function anlegen(string $name, string $email, string $passwortHash, ?int $rolleId, CarbonImmutable $jetzt): ?RegistriertesKonto;
 
     /**
+     * Hat die Tabelle der Konten irgendeine Zeile – auch gelöschte (Soft Delete)?
+     */
+    public function gibtEsKonten(): bool;
+
+    /**
+     * Legt das erste Konto an – bestätigt, mit der Rolle `$rolleId` –, aber nur, wenn es noch kein Konto gibt
+     * (auch kein gelöschtes). Gleichzeitige Aufrufe legen höchstens ein Konto an; null für jeden, der nichts
+     * angelegt hat (Tabelle nicht mehr leer, Sperre verloren).
+     */
+    public function erstesKontoAnlegen(string $name, string $email, string $passwortHash, int $rolleId, CarbonImmutable $jetzt): ?RegistriertesKonto;
+
+    /**
      * Nicht gelöschtes Konto mit „Bestätigung offen“ zur E-Mail (Groß-/Kleinschreibung egal).
      */
     public function offenesKontoZurEmail(string $email): ?RegistriertesKonto;

@@ -8,6 +8,12 @@
         <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">@lang('userauth::registrierung.titel')</h1>
         <p class="text-sm text-gray-500 text-center mb-8">@lang('userauth::registrierung.untertitel')</p>
 
+        @if ($registrierungErster ?? false)
+            <div class="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-700" role="note">
+                @lang('userauth::registrierung.erster_hinweis')
+            </div>
+        @endif
+
         @if ($errors->any())
             <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
                 <ul class="list-disc list-inside text-sm text-red-700 space-y-1">

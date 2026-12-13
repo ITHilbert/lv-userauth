@@ -13,10 +13,13 @@ return [
     'absenden' => 'Konto anlegen',
     'schon_registriert' => 'Sie haben schon ein Konto?',
     'zum_login' => 'Zur Anmeldung',
+    'erster_hinweis' => 'Sie legen das erste Konto dieser Anwendung an. Es wird Administrator und hat alle Rechte; danach ist die Registrierung geschlossen.',
 
     // Login-Seite
     'noch_kein_konto' => 'Noch kein Konto?',
     'registrieren' => 'Registrieren',
+    'erster_noch_kein_konto' => 'Noch gibt es kein Konto.',
+    'erster_link' => 'Erstes Konto anlegen (wird Administrator)',
     'bestaetigung_offen' => 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse über den Link aus unserer E-Mail.',
     'link_erneut_anfordern' => 'Bestätigungslink erneut anfordern',
 

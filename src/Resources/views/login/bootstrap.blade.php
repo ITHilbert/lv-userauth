@@ -124,7 +124,9 @@
                       </div>
                       <button class="btn btn-primary w-100 mb-3">Login</button>
                       @endif
-                      @if ($registrierungAktiv ?? false)
+                      @if (($registrierungAktiv ?? false) && ($registrierungErster ?? false))
+                        <div class="text-center">@lang('userauth::registrierung.erster_noch_kein_konto') <a class="fs--1 fw-bold" href="{{ route('register') }}">@lang('userauth::registrierung.erster_link')</a></div>
+                      @elseif ($registrierungAktiv ?? false)
                         <div class="text-center">@lang('userauth::registrierung.noch_kein_konto') <a class="fs--1 fw-bold" href="{{ route('register') }}">@lang('userauth::registrierung.registrieren')</a></div>
                       @endif
                     </div>

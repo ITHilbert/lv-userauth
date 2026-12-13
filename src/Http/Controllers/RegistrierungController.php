@@ -9,8 +9,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use ITHilbert\UserAuth\Application\Registrierung\BestaetigungsLinkErneutSenden;
 use ITHilbert\UserAuth\Application\Registrierung\EmailBestaetigen;
+use ITHilbert\UserAuth\Application\Registrierung\ErstesKontoAnlegen;
 use ITHilbert\UserAuth\Application\Registrierung\Exceptions\RegistrierungFalschKonfiguriertException;
 use ITHilbert\UserAuth\Application\Registrierung\Registrieren;
+use ITHilbert\UserAuth\Application\Registrierung\RegistrierungsEinstellungen;
+use ITHilbert\UserAuth\Domain\Registrierung\RegistrierungsModus;
 use ITHilbert\UserAuth\Http\Requests\BestaetigungsLinkAnfordernRequest;
 use ITHilbert\UserAuth\Http\Requests\RegistrierenRequest;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
@@ -28,12 +31,19 @@ final class RegistrierungController
     }
 
     /**
-     * Gleiche Antwort für neue und schon vergebene Adressen.
+     * Modus `alle`: gleiche Antwort für neue und schon vergebene Adressen. Modus `erster`: das erste Konto
+     * (Administrator) ist danach angemeldet; wer verliert (es gibt schon ein Konto), bekommt 404 wie bei „aus“.
+     * Die Stufe kommt aus der Config, nicht aus RegistrierungsZugang: Dass `erster` beim Eintritt offen war, hat die
+     * Middleware geprüft; schließt eine gleichzeitige Anfrage den Modus inzwischen, darf das nicht in `alle` kippen.
      *
      * @throws RegistrierungFalschKonfiguriertException
      */
-    public function store(RegistrierenRequest $request, Registrieren $registrieren): RedirectResponse
+    public function store(RegistrierenRequest $request, RegistrierungsEinstellungen $einstellungen, Registrieren $registrieren, ErstesKontoAnlegen $erstesKonto): RedirectResponse
     {
+        if ($einstellungen->modus() === RegistrierungsModus::Erster) {
+            return $this->erstesKonto($request, $erstesKonto);
+        }
+
         $registrieren->handle(
             (string) $request->validated('name'),
             (string) $request->validated('email'),
@@ -42,6 +52,20 @@ final class RegistrierungController
 
         return redirect()->route('register.bestaetigung')
             ->with('status', __('userauth::registrierung.mail_gesendet'));
+    }
+
+    /**
+     * @throws RegistrierungFalschKonfiguriertException
+     */
+    private function erstesKonto(RegistrierenRequest $request, ErstesKontoAnlegen $erstesKonto): RedirectResponse
+    {
+        abort_unless($erstesKonto->handle(
+            (string) $request->validated('name'),
+            (string) $request->validated('email'),
+            (string) $request->validated('password'),
+        ), 404);
+
+        return redirect()->intended((string) config('userauth.redirect_after_login', '/home'));
     }
 
     /**
