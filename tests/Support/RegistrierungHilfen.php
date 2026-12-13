@@ -6,6 +6,8 @@ namespace ITHilbert\UserAuth\Tests\Support;
 
 use DOMDocument;
 use DOMXPath;
+use Illuminate\Database\Connection;
+use Illuminate\Foundation\Testing\DatabaseTransactionsManager as TestTransaktionsManager;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -91,18 +93,48 @@ trait RegistrierungHilfen
     /**
      * Startet die App mit anderer Registrierungs-Config neu; Datenbank bleibt, Laufzeit-Einstellungen werden neu gesetzt.
      *
+     * Die PDO (SQLite :memory:) wandert in die neue Connection. Steckt sie in der Transaktion von RefreshDatabase,
+     * übernimmt die neue Connection deren Stand: Transaktionszähler wie bei der alten Connection und ein
+     * Test-Transaktionsmanager mit der umhüllenden Transaktion (wie `RefreshDatabase::beginDatabaseTransaction()`).
+     * So öffnet `transaction()` einen Savepoint statt einer zweiten Transaktion, und after-commit-Callbacks laufen
+     * wie im ersten App-Start. Das Zurückrollen am Testende erledigt weiter RefreshDatabase über die alte Connection.
+     *
      * @param  array<string, mixed>  $konfiguration
      */
     protected function neuStarten(array $konfiguration, bool $mailAbfangen = true): void
     {
-        $pdo = DB::connection()->getPdo();
+        $alt = DB::connection();
+        $pdo = $alt->getPdo();
+        $name = $alt->getName();
+        $ebene = $alt->transactionLevel();
         static::$konfiguration = $konfiguration;
 
         $this->refreshApplication();
 
-        DB::connection()->setPdo($pdo);
-        DB::connection()->setReadPdo($pdo);
+        $verbindung = DB::connection($name);
+        $verbindung->setPdo($pdo);
+        $verbindung->setReadPdo($pdo);
+        if ($ebene > 0) {
+            $this->transaktionsstandUebernehmen($verbindung, $ebene);
+        }
         $this->grundeinstellung($mailAbfangen);
+    }
+
+    private function transaktionsstandUebernehmen(Connection $verbindung, int $ebene): void
+    {
+        $name = (string) $verbindung->getName();
+        $manager = new TestTransaktionsManager([$name]);
+        $this->app->instance('db.transactions', $manager);
+        $verbindung->setTransactionManager($manager);
+
+        for ($stufe = 1; $stufe <= $ebene; $stufe++) {
+            $manager->begin($name, $stufe);
+        }
+
+        // Laravel bietet keinen Setter für den Zähler; beginTransaction() ginge an die PDO, die schon in der Transaktion steckt.
+        (function (int $ebene): void {
+            $this->transactions = $ebene;
+        })->call($verbindung, $ebene);
     }
 
     protected function rollenAnlegen(): void

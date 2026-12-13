@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace ITHilbert\UserAuth\Infrastructure\Registrierung;
 
 use Carbon\CarbonImmutable;
-use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,7 +82,7 @@ final class EloquentRegistrierungsKonten implements RegistrierungsKonten
         $verbindung = $nutzer->getConnection();
 
         try {
-            return $this->inTransaktion($verbindung, function () use ($verbindung, $nutzer, $name, $email, $passwortHash, $rolleId, $jetzt): ?RegistriertesKonto {
+            return $verbindung->transaction(function () use ($verbindung, $nutzer, $name, $email, $passwortHash, $rolleId, $jetzt): ?RegistriertesKonto {
                 if (! $this->rolleSperren($verbindung, $rolleId) || $this->gibtEsKontenGesperrt($nutzer)) {
                     return null;
                 }
@@ -153,25 +151,6 @@ final class EloquentRegistrierungsKonten implements RegistrierungsKonten
         $attribute = $nutzer->getAttributes();
 
         return (bool) ($attribute[self::SPALTE] ?? false) && ($attribute['email_verified_at'] ?? null) === null;
-    }
-
-    /**
-     * Läuft auf der Verbindung schon eine Transaktion, die Laravel nicht mitzählt (z. B. auf PDO-Ebene von außen
-     * geöffnet), lässt sich keine neue beginnen: Dann gilt die Arbeit als Teil dieser Transaktion – die Sperren
-     * wirken dort genauso bis zu deren Ende.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $arbeit
-     * @return T
-     */
-    private function inTransaktion(Connection $verbindung, Closure $arbeit): mixed
-    {
-        if ($verbindung->transactionLevel() === 0 && $verbindung->getPdo()->inTransaction()) {
-            return $arbeit();
-        }
-
-        return $verbindung->transaction($arbeit);
     }
 
     /**

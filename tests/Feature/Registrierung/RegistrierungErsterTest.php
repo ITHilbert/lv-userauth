@@ -6,8 +6,11 @@ namespace ITHilbert\UserAuth\Tests\Feature\Registrierung;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use ITHilbert\UserAuth\Application\Registrierung\Exceptions\RegistrierungFalschKonfiguriertException;
+use ITHilbert\UserAuth\Domain\Registrierung\Events\KontoRegistriert;
 use ITHilbert\UserAuth\Tests\Fixtures\User;
 use ITHilbert\UserAuth\Tests\Support\RegistrierungHilfen;
 use ITHilbert\UserAuth\Tests\TestCase;
@@ -341,5 +344,27 @@ final class RegistrierungErsterTest extends TestCase
         $this->registrieren(['email' => self::EMAIL])->assertNotFound();
         $this->assertSame([], $this->konten(self::EMAIL));
         $this->assertFalse($this->hatRegisterLink((string) $this->get('/login')->assertOk()->getContent()));
+    }
+
+    // AK2 Audit (Spec „Lösung“): Event KontoRegistriert genau einmal, dazu ein notice-Log mit der Konto-ID;
+    // abgelehnte Anfrage (es gibt schon ein Konto → 404) meldet weder Event noch notice.
+    public function test_ak2_erstes_konto_meldet_event_und_notice_log(): void
+    {
+        Event::fake([KontoRegistriert::class]);
+        Log::spy();
+
+        $this->registrieren(['email' => self::EMAIL])->assertRedirect(self::ZIEL_NACH_LOGIN);
+
+        $id = (int) $this->konto(self::EMAIL)->id;
+        Event::assertDispatchedTimes(KontoRegistriert::class, 1);
+        Event::assertDispatched(KontoRegistriert::class, fn (KontoRegistriert $e): bool => (int) $e->nutzerId === $id && $e->email === self::EMAIL);
+        Log::shouldHaveReceived('notice')->once()->withArgs(fn (string $nachricht, array $kontext = []): bool => ($kontext['nutzer_id'] ?? null) === $id);
+
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->registrieren(['email' => 'zweiter@example.test'])->assertNotFound();
+
+        Event::assertDispatchedTimes(KontoRegistriert::class, 1);
+        Log::shouldHaveReceived('notice')->once();
     }
 }
