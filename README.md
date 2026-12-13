@@ -65,8 +65,8 @@ USERAUTH_TEAMS_ENABLED=true
 
 # E-Mail eines gelöschten Benutzers bei einer Neuanlage: sperren (Default) | reaktivieren | neu
 USERAUTH_GELOESCHTE_EMAIL=sperren
-# Selbstregistrierung (siehe Abschnitt „Registrierung“)
-USERAUTH_REGISTRATION=false
+# Selbstregistrierung: aus (Default) | erster | alle (siehe Abschnitt „Registrierung“)
+USERAUTH_REGISTRATION=aus
 USERAUTH_REGISTRATION_ROLE=
 
 # Theme der Auth-Views (Login, Passwort-Reset): 'tailwind' (Default) oder 'bootstrap'
@@ -401,11 +401,35 @@ Entscheidung 0008 (Projekt `packages_dev`, Ordner `.project/doku/decisions/`). D
 
 Selbstregistrierung per E-Mail und Passwort (Dashboard #255). **Standard: aus.** Ist sie aus, antworten alle Registrierungs-Routen mit 404, und die Login-Seite zeigt keinen Link „Registrieren“.
 
+### Stufen
+
+`USERAUTH_REGISTRATION` kennt drei Stufen (#3320):
+
+| Stufe | Werte | Wirkung |
+|---|---|---|
+| `aus` | `aus`, `false`, leer, nicht gesetzt, jeder unbekannte Wert (auch `erste`, `off`, Listen, Zahlen außer `1`) | Registrierung zu: 404 auf allen Registrierungsrouten, kein Link |
+| `erster` | nur `erster` | Nur das **erste Konto** der Anwendung; es wird **Administrator** (siehe unten). Danach zu |
+| `alle` | `alle`, `true`, `1`, `on`, `yes` | Jeder darf sich registrieren (Ablauf unten, Rolle aus `USERAUTH_REGISTRATION_ROLE`, Bestätigungsmail) |
+
+Groß-/Kleinschreibung und Leerzeichen am Rand zählen nicht. Bisherige Werte (`true`, `1`) wirken unverändert als `alle`. Alle Stufen gelten nur im Anmeldemodus `email` (`USERAUTH_ANMELDUNG_PER`).
+
+**Modus `erster`:** Damit legt man auf einer frischen Instanz das erste Konto im Browser an, ohne Befehl auf dem Server.
+
+- Offen nur, solange die Tabelle `users` **keine Zeile** hat – auch keine soft-gelöschte – und `userauth.passwort_login` nicht `nie` ist. Sonst verhält sich alles wie `aus` (404, kein Link). Kommt ein Konto auf anderem Weg dazu (Seeder, Admin), ist die Registrierung ab der nächsten Anfrage zu.
+- Login-Seite und Formular nennen, dass das Konto Administrator wird (Sprachschlüssel `userauth::registrierung.erster_hinweis`, `erster_link`, `erster_noch_kein_konto`).
+- Eingabeprüfung wie bei `alle`. Das Konto bekommt die Rolle mit dem Schlüssel `admin` (`USERAUTH_REGISTRATION_ROLE` gilt hier nicht), ist sofort bestätigt (`email_verified_at` gesetzt, keine Mail), danach angemeldet (ohne 2FA-Code) und wird auf `userauth.redirect_after_login` weitergeleitet.
+- Fehlt die Rolle `admin`, entsteht kein Konto und es kommt `RegistrierungFalschKonfiguriertException` (Text nennt die Rolle `admin`).
+- Gleichzeitige Anfragen legen höchstens ein Konto an (Transaktion mit Zeilensperre auf der Rolle `admin`); die übrigen bekommen 404.
+- Event `KontoRegistriert` wie bei `alle`, zusätzlich ein Log-Eintrag (Stufe `notice`) mit der Konto-ID.
+- Der `UsersTableSeeder` legt in diesem Modus kein `admin@admin.com` an und meldet, dass das erste Konto über `/register` entsteht.
+
+> **Sicherheit:** Wer eine Instanz im Modus `erster` zuerst erreicht, wird Administrator. Den Host deshalb während der Anlage per IP-Sperre auf dem Server (z. B. nur die eigene IP) abschotten – das Paket prüft keine IP. Nach dem Anlegen `USERAUTH_REGISTRATION=aus` setzen (bleibt `erster` stehen, ist die Registrierung trotzdem zu) und die IP-Sperre aufheben.
+
 ### Konfiguration
 
 ```dotenv
-# Registrierung einschalten (Default: false)
-USERAUTH_REGISTRATION=true
+# Registrierung: aus (Default) | erster | alle
+USERAUTH_REGISTRATION=alle
 # Rollen-Key (roles.role) für neue Konten; leer = keine Rolle (role_id null)
 USERAUTH_REGISTRATION_ROLE=user
 ```
@@ -414,8 +438,8 @@ In `config/userauth.php` (Gruppe `registration`):
 
 | Schlüssel | Default | Wirkung |
 |---|---|---|
-| `enabled` | `env('USERAUTH_REGISTRATION', false)` | Registrierung an/aus (aus: jede Registrierungs-Route antwortet mit 404, die Login-Seite zeigt keinen Link) |
-| `role` | `env('USERAUTH_REGISTRATION_ROLE')` | Rolle neuer Konten; leer = keine Rolle |
+| `enabled` | `env('USERAUTH_REGISTRATION', false)` | Stufe `aus` \| `erster` \| `alle` (siehe „Stufen“; aus: jede Registrierungs-Route antwortet mit 404, die Login-Seite zeigt keinen Link) |
+| `role` | `env('USERAUTH_REGISTRATION_ROLE')` | Rolle neuer Konten im Modus `alle`; leer = keine Rolle |
 | `verify_ttl_minutes` | `60` | Gültigkeit des Bestätigungslinks in Minuten; leer oder ungültig = 60 |
 
 Hosts mit veröffentlichter Config ergänzen die Gruppe `registration`; fehlende Schlüssel bekommen die Werte aus der Tabelle.
@@ -453,7 +477,7 @@ Die Routen der Registrierung sind immer registriert; ob sie antworten, entscheid
 
 **Audit-Log** (falls `USERAUTH_AUDIT_LOG_ENABLED=true`): `registered` beim Anlegen (nicht bei doppelter E-Mail), `email_verified` beim ersten gültigen Aufruf des Links. Das Laravel-Event `Illuminate\Auth\Events\Registered` wird bewusst nicht ausgelöst (Laravel würde sonst bei `MustVerifyEmail`-Models eine zweite Mail schicken).
 
-**Upgrade:** Die Registrierung bringt die neue Migration `2026_11_03_000000_add_self_registered_to_users_table` mit – nach dem Update `php artisan migrate` ausführen. Bestehende Konten bekommen `self_registered = 0` und sind nicht betroffen. Veröffentlichte Login-Views übernehmen den Link „Registrieren“ aus `login/tailwind.blade.php` bzw. `login/bootstrap.blade.php` (Variable `$registrierungAktiv`).
+**Upgrade:** Die Registrierung bringt die neue Migration `2026_11_03_000000_add_self_registered_to_users_table` mit – nach dem Update `php artisan migrate` ausführen. Bestehende Konten bekommen `self_registered = 0` und sind nicht betroffen. Veröffentlichte Login-Views übernehmen den Link „Registrieren“ aus `login/tailwind.blade.php` bzw. `login/bootstrap.blade.php` (Variable `$registrierungAktiv`). Ab 4.9.0 zusätzlich `$registrierungErster` (Modus `erster`, Link-Text und Hinweis im Formular).
 
 ## Zwei-Faktor-Anmeldung
 

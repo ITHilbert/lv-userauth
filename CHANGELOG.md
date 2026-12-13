@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.9.0 – 2026-12-13
+
+### Neu
+- `USERAUTH_REGISTRATION` kennt drei Stufen: `aus` | `erster` | `alle` (Enum `RegistrierungsModus`). `alle` nimmt die bisherigen Einschaltwerte (`true`, `1`, `on`, `yes`) und `alle`; unbekannte Werte wirken wie `aus`. Standard bleibt aus – für bestehende Apps ändert sich nichts (#3320).
+- Modus `erster`: Solange die Tabelle `users` keine Zeile hat (auch keine gelöschte) und `passwort_login` nicht `nie` ist (nicht bei Anmeldung nur per Passkey), legt `/register` das erste Konto an – Rolle `admin`, sofort bestätigt, ohne Mail, danach angemeldet und auf `redirect_after_login` weitergeleitet; Event `KontoRegistriert` und Log-Eintrag (`notice`). Danach 404. Gleichzeitige Anfragen ergeben höchstens ein Konto (Zeilensperre in einer Transaktion), die übrigen 404. Fehlt die Rolle `admin`: `RegistrierungFalschKonfiguriertException`. Login-Seite und Formular nennen, dass das Konto Administrator wird (neue Sprachschlüssel `erster_hinweis`, `erster_link`, `erster_noch_kein_konto`; Views-Variable `$registrierungErster`). README: Host während der Anlage per IP sperren, danach auf `aus` stellen (#3320).
+- `UsersTableSeeder` legt im Modus `erster` kein `admin@admin.com` an und verweist auf `/register` (#3320).
+
 ## 4.8.1 – 2026-12-05
 
 ### Sicherheit

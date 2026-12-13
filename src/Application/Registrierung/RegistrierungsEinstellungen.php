@@ -6,7 +6,10 @@ namespace ITHilbert\UserAuth\Application\Registrierung;
 
 use Illuminate\Contracts\Config\Repository;
 use ITHilbert\UserAuth\Application\Auth\AnmeldeEinstellungen;
+use ITHilbert\UserAuth\Application\Passkey\PasskeyEinstellungen;
 use ITHilbert\UserAuth\Domain\Auth\AnmeldeModus;
+use ITHilbert\UserAuth\Domain\Passkey\PasswortLoginModus;
+use ITHilbert\UserAuth\Domain\Registrierung\RegistrierungsModus;
 
 /**
  * Liest `userauth.registration` zur Laufzeit. Hosts setzen die Gruppe oft als Ganzes (die Paket-Config wird
@@ -19,18 +22,27 @@ final class RegistrierungsEinstellungen
     public function __construct(
         private readonly Repository $config,
         private readonly AnmeldeEinstellungen $anmeldung,
+        private readonly PasskeyEinstellungen $passkey,
     ) {}
 
     /**
-     * Die Registrierung erfasst keinen Benutzernamen: Sie gilt nur im Modus `email` (AK15).
+     * Wirksame Stufe aus der Config, ohne Blick in die Datenbank (ob `erster` noch offen ist, prüft
+     * RegistrierungsZugang). Die Registrierung erfasst keinen Benutzernamen: Sie gilt nur im Anmeldemodus
+     * `email` (AK15). `erster` braucht die Passwort-Anmeldung (`passwort_login` nicht `nie`, #3320 AK7).
      */
-    public function aktiv(): bool
+    public function modus(): RegistrierungsModus
     {
         if ($this->anmeldung->modus() !== AnmeldeModus::Email) {
-            return false;
+            return RegistrierungsModus::Aus;
         }
 
-        return (bool) $this->config->get('userauth.registration.enabled', false);
+        $modus = RegistrierungsModus::ausWert($this->config->get('userauth.registration.enabled', false));
+
+        if ($modus === RegistrierungsModus::Erster && $this->passkey->passwortLoginModus() === PasswortLoginModus::Nie) {
+            return RegistrierungsModus::Aus;
+        }
+
+        return $modus;
     }
 
     /**

@@ -110,7 +110,12 @@
         </form>
         @endif
 
-        @if ($registrierungAktiv ?? false)
+        @if (($registrierungAktiv ?? false) && ($registrierungErster ?? false))
+            <div class="mt-6 text-center text-sm text-gray-500">
+                @lang('userauth::registrierung.erster_noch_kein_konto')
+                <a href="{{ route('register') }}" class="text-sm text-indigo-600 hover:text-indigo-800 hover:underline transition-colors">@lang('userauth::registrierung.erster_link')</a>
+            </div>
+        @elseif ($registrierungAktiv ?? false)
             <div class="mt-6 text-center text-sm text-gray-500">
                 @lang('userauth::registrierung.noch_kein_konto')
                 <a href="{{ route('register') }}" class="text-sm text-indigo-600 hover:text-indigo-800 hover:underline transition-colors">@lang('userauth::registrierung.registrieren')</a>

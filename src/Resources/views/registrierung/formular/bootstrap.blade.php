@@ -36,6 +36,9 @@
                       <h4 class="text-1000">@lang('userauth::registrierung.titel')</h4>
                       <p class="text-700">@lang('userauth::registrierung.untertitel')</p>
                     </div>
+                    @if ($registrierungErster ?? false)
+                      <div class="alert alert-warning text-start" role="note">@lang('userauth::registrierung.erster_hinweis')</div>
+                    @endif
                     @if ($errors->any())
                       <div class="alert alert-danger text-start" role="alert">
                         @foreach ($errors->all() as $error)

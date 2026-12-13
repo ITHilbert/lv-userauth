@@ -170,7 +170,7 @@ class UserAuthServiceProvider extends ServiceProvider
             AvailableSocialProvidersComposer::class
         );
         View::composer('userauth::login.*', GeloeschteEmailHinweisComposer::class);
-        View::composer('userauth::login.*', RegistrierungComposer::class);
+        View::composer(['userauth::login.*', 'userauth::registrierung.formular.*'], RegistrierungComposer::class);
         View::composer('userauth::login.*', OidcKnopfComposer::class);
         View::composer('userauth::login.*', PasskeyKnopfComposer::class);
         View::composer('userauth::user.edit', PasskeyAnzahlComposer::class);

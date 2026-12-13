@@ -13,10 +13,13 @@ return [
     'absenden' => 'Create account',
     'schon_registriert' => 'Already have an account?',
     'zum_login' => 'Sign in',
+    'erster_hinweis' => 'You are creating the first account of this application. It becomes administrator with all permissions; registration is closed afterwards.',
 
     // Login page
     'noch_kein_konto' => 'No account yet?',
     'registrieren' => 'Register',
+    'erster_noch_kein_konto' => 'There is no account yet.',
+    'erster_link' => 'Create the first account (becomes administrator)',
     'bestaetigung_offen' => 'Please confirm your e-mail address first using the link in our e-mail.',
     'link_erneut_anfordern' => 'Request a new confirmation link',
 

@@ -146,7 +146,9 @@ return [
 
     // Selbstregistrierung per E-Mail und Passwort (Routen /register …; aus = Routen liefern 404)
     'registration' => [
-        // Schaltet Registrierung, Bestätigungslink und „Link erneut anfordern“ ein/aus
+        // Stufe für Registrierung, Bestätigungslink und „Link erneut anfordern“: aus | erster | alle.
+        // alle = jeder (auch true/1/on/yes); erster = nur das erste Konto, solange users leer ist (auch ohne
+        // gelöschte Zeilen) – es wird Administrator (Rolle admin), danach zu; alles andere = aus.
         'enabled' => env('USERAUTH_REGISTRATION', false),
         // Rollen-Key (roles.role) für neue Konten; leer = keine Rolle. Nie 'admin' (privilegiert) oder 'dev'.
         'role' => env('USERAUTH_REGISTRATION_ROLE'),
