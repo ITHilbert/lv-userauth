@@ -16,9 +16,14 @@ final class ViteEintraegeTest extends TestCase
 {
     private string $manifestPfad;
 
+    /** public/ der Testbench, die sich alle paratest-Prozesse teilen. */
+    private string $geteiltePublic;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->geteiltePublic = $this->app->basePath('public');
 
         $this->manifestPfad = public_path('build/manifest.json');
         $this->manifestEntfernen();
@@ -115,5 +120,25 @@ final class ViteEintraegeTest extends TestCase
             ->assertOk()
             ->assertSee('build/assets/app-abc123.css', false)
             ->assertSee('build/assets/app-abc123.js', false);
+    }
+
+    // Regression #3329: Das Manifest gehört nur diesem Test. In der geteilten
+    // Testbench-public/ las ein paralleler Prozess es mit und bekam 500.
+    public function test_manifest_liegt_in_eigenem_ordner_nicht_in_der_geteilten_public(): void
+    {
+        $this->manifestSchreiben(['resources/css/app.css', 'resources/js/app.js']);
+
+        // Gegenprobe: die App liest genau dieses Manifest.
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('build/assets/app-abc123.css', false);
+
+        $geteilt = realpath($this->geteiltePublic) ?: $this->geteiltePublic;
+        $eigen = realpath(dirname($this->manifestPfad, 2)) ?: dirname($this->manifestPfad, 2);
+
+        $this->assertFileDoesNotExist($this->geteiltePublic.'/build/manifest.json');
+        $this->assertFileDoesNotExist($this->geteiltePublic.'/hot');
+        $this->assertNotSame($geteilt, $eigen, 'Manifest liegt in der geteilten public/.');
+        $this->assertStringStartsNotWith($geteilt.DIRECTORY_SEPARATOR, $eigen.DIRECTORY_SEPARATOR);
     }
 }
