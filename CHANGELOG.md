@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.9.1 – 2026-12-13
+
+### Intern
+- Registrierung Modus `erster`: Transaktions-Sonderfall aus `EloquentRegistrierungsKonten` entfernt (stand nur wegen der Testhilfe dort), Test für Event `KontoRegistriert` und notice-Log ergänzt; kein geändertes Verhalten (#3323).
+
 ## 4.9.0 – 2026-12-13
 
 ### Neu
