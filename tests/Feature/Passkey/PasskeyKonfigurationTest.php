@@ -81,12 +81,19 @@ final class PasskeyKonfigurationTest extends TestCase
         }
     }
 
-    // AK19
+    /** Version, mit der die Anmeldung mit Passkey eingeführt wurde (#2220). */
+    private const PASSKEY_VERSION = '4.2.0';
+
+    // AK19 – geprüft wird der Eintrag der Einführungs-Version, nicht der jeweils neueste (bricht sonst beim nächsten Eintrag)
     public function test_ak19_changelog_nennt_die_aenderung_im_neuesten_eintrag(): void
     {
-        $neuesterEintrag = substr((string) file_get_contents($this->paket().'/CHANGELOG.md'), 0, 2500);
+        $changelog = (string) file_get_contents($this->paket().'/CHANGELOG.md');
+        $muster = '/^## '.preg_quote(self::PASSKEY_VERSION, '/').'\b(.*?)(?=^## |\z)/ms';
 
-        $this->assertMatchesRegularExpression('/passkey/i', $neuesterEintrag);
+        $this->assertMatchesRegularExpression($muster, $changelog, 'CHANGELOG hat keinen Abschnitt '.self::PASSKEY_VERSION.'.');
+        preg_match($muster, $changelog, $treffer);
+
+        $this->assertMatchesRegularExpression('/passkey/i', $treffer[1]);
     }
 
     // AK19

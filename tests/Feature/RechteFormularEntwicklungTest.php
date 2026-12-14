@@ -111,6 +111,51 @@ final class RechteFormularEntwicklungTest extends TestCase
         $this->assertSame($vorher, $this->datenstand());
     }
 
+    /** @return TestResponse<Response> */
+    private function schreibenOhneToken(string $route, string $wer): TestResponse
+    {
+        $als = $wer === 'admin' ? $this->actingAs($this->admin) : $this;
+
+        return $route === 'permission.store'
+            ? $als->post(route('permission.store'), ['group_display' => 'Neue Gruppe', 'group_name' => 'neue_gruppe', 'ckPermissionGroup' => 'on'])
+            : $als->delete(route('permission.delete', self::GRUPPE));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function schreibRoutenJeNutzer(): array
+    {
+        $faelle = [];
+        foreach (['permission.store', 'permission.delete'] as $route) {
+            foreach (['gast', 'admin'] as $wer) {
+                $faelle[$route.' als '.$wer] = [$route, $wer];
+            }
+        }
+
+        return $faelle;
+    }
+
+    /**
+     * AK1 / AK5 / Lösung „bei aus vor allen anderen Prüfungen 404“: auch ohne CSRF-Token (Gast und Admin)
+     * antworten die schreibenden Routen mit 404 statt 419 oder Weiterleitung, der Datenstand bleibt.
+     * Gegenprobe: mit Schalter an greift in `production` die CSRF-Prüfung (419), ebenfalls ohne Änderung.
+     */
+    #[DataProvider('schreibRoutenJeNutzer')]
+    public function test_ak1_ak5_schreibende_route_ohne_csrf_token_bekommt_404_vor_der_csrf_pruefung(string $route, string $wer): void
+    {
+        $vorher = $this->datenstand();
+
+        $this->umgebung('production', true);
+        $this->schreibenOhneToken($route, $wer)->assertStatus(419);
+        $this->assertSame($vorher, $this->datenstand());
+
+        $this->umgebung('production');
+        $antwort = $this->schreibenOhneToken($route, $wer);
+
+        $antwort->assertNotFound();
+        $this->assertFalse($antwort->headers->has('Location'));
+        $this->assertSame($vorher, $this->datenstand());
+    }
+
     /**
      * AK1 / Lösung: Die 404 kommt vor allen anderen Prüfungen – auch ein angemeldeter Nutzer ohne Admin-Rolle
      * bekommt 404 statt Weiterleitung oder 403 (die Seite wird nicht verraten). Gegenprobe: mit Schalter an kein 404.
