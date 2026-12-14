@@ -57,6 +57,7 @@ use ITHilbert\UserAuth\Application\SocialLogin\Contracts\SocialAccountRepository
 use ITHilbert\UserAuth\Application\SocialLogin\Contracts\SocialIdentityProvider;
 use ITHilbert\UserAuth\Application\SocialLogin\Contracts\SocialUserRepository;
 use ITHilbert\UserAuth\Application\Zugriff\Contracts\RollenRepository;
+use ITHilbert\UserAuth\Application\Zugriff\RechteFormularEinstellungen;
 use ITHilbert\UserAuth\Application\Zugriff\Zugriffspruefung;
 use ITHilbert\UserAuth\Domain\Benutzer\Events\BenutzerEndgueltigGeloescht;
 use ITHilbert\UserAuth\Domain\Benutzer\Events\BenutzerReaktiviert;
@@ -534,6 +535,8 @@ class UserAuthServiceProvider extends ServiceProvider
             $bladeCompiler->directive('hasPermissionAnd', fn (string $rechte): string => '<?php if('.$bedingung('hatAlleRechte', $rechte).'): ?>');
             $bladeCompiler->directive('elsehasPermissionAnd', fn (string $rechte): string => '<?php elseif('.$bedingung('hatAlleRechte', $rechte).'): ?>');
             $bladeCompiler->directive('endhasPermissionAnd', fn (): string => '<?php endif; ?>');
+
+            $bladeCompiler->if('userauthRechteFormular', static fn (): bool => app(RechteFormularEinstellungen::class)->aktiv());
         });
     }
 }

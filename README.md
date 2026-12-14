@@ -69,6 +69,10 @@ USERAUTH_GELOESCHTE_EMAIL=sperren
 USERAUTH_REGISTRATION=aus
 USERAUTH_REGISTRATION_ROLE=
 
+# Seiten zum Anlegen, Bearbeiten und Löschen von Rechten: leer (Default) = nur bei APP_ENV local/testing an
+# (siehe Abschnitt „Rechte-Seiten nur in der Entwicklung“)
+USERAUTH_RECHTE_FORMULAR=
+
 # Theme der Auth-Views (Login, Passwort-Reset): 'tailwind' (Default) oder 'bootstrap'
 # Nur in ÄLTEREN Bootstrap-/Phoenix-Projekten setzen:
 USERAUTH_THEME=bootstrap
@@ -345,6 +349,28 @@ Entscheidung 0006 (Projekt `packages_dev`, Ordner `.project/doku/decisions/`):
 
 **Konsequenz:** Ein Inhaber von `user_edit` oder `role_edit` kann sich selbst zum Admin machen und das Passwort jedes Nutzers setzen. Diese Rechte wie Admin-Rechte behandeln und nur Vertrauenspersonen geben.
 
+### Rechte-Seiten nur in der Entwicklung
+
+Rechte (Rechtegruppen mit ihren Rechten) legt der Entwickler an. Die Seiten dafür (Routen `permission`, `permission.create`, `permission.store`, `permission.edit`, `permission.update`, `permission.delete`) steuert `userauth.rechte_formular` (`USERAUTH_RECHTE_FORMULAR`):
+
+| Wert | Rechte-Seiten |
+|---|---|
+| nicht gesetzt, `null` oder leer (Standard) | an bei `APP_ENV` `local` oder `testing`, sonst aus (auch `staging`) |
+| `true`, `1`, `on`, `yes` (Schreibweise und Leerzeichen egal) | an |
+| jeder andere Wert (`false`, `0`, `off`, unbekannter Text) | aus |
+
+- Aus heißt: Die Routen bleiben registriert (`route('permission')` funktioniert weiter), antworten aber vor Anmeldung, Rollenprüfung und CSRF mit 404 – auch Gästen, ohne Weiterleitung zum Login. Geprüft wird zur Request-Zeit; Umschalten wirkt ohne neuen Routen-Cache (Config-Cache wie bei jeder Config neu bauen).
+- Nicht betroffen: die Zuordnung von Rechten zu Rollen (Rollenverwaltung), von Rollen zu Benutzern, die Seite `no-permission` und der Befehl `php artisan userauth:permission:create`.
+- Menüpunkt im Layout der App in die Blade-Bedingung legen:
+
+```blade
+@userauthRechteFormular
+    <a href="{{ route('permission') }}">Rechte</a>
+@enduserauthRechteFormular
+```
+
+`@else` ist möglich.
+
 ### Rechte in Routen und Views
 
 | Prüfung | Verhalten |
@@ -537,6 +563,14 @@ Siehe [Voraussetzungen und Abhängigkeiten](#voraussetzungen-und-abhängigkeiten
 | `orchestra/testbench` `^10.0` oder `^11.0` | Dev | eigene Testumgebung |
 | `phpunit/phpunit` `^11.5` oder `^12.0` | Dev | Tests |
 | Google OAuth | extern, nur bei `USERAUTH_SOCIAL_ENABLED=true` | Social Login |
+
+## Upgrade auf 5.0
+
+Breaking: Die Rechte-Seiten (`permission*`) antworten in Produktion (jede Umgebung außer `local` und `testing`) standardmäßig mit 404 (Abschnitt „Rechte-Seiten nur in der Entwicklung“).
+
+1. **Menüpunkt:** Den Link auf `route('permission')` im Layout der App in `@userauthRechteFormular … @enduserauthRechteFormular` legen, sonst zeigt das Menü in Produktion einen Link auf eine 404-Seite.
+2. **Seite in Produktion gebraucht:** `USERAUTH_RECHTE_FORMULAR=true` in der `.env` setzen (danach `php artisan config:cache`, falls die Config gecacht ist).
+3. **Rechte in Produktion anlegen:** per Befehl `php artisan userauth:permission:create <permission> [<permission_display>] [<group_id>]` oder per Migration bzw. Seeder der App.
 
 ## Upgrade auf 4.0
 

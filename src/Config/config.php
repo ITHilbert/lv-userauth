@@ -144,6 +144,11 @@ return [
     // zusätzlich zur Drosselung je Kennung. Leer/null (Standard), 0 oder kein ganzzahliger Wert > 0 = aus.
     'login_limit_je_ip' => env('USERAUTH_LOGIN_LIMIT_JE_IP'),
 
+    // Seiten zum Anlegen, Bearbeiten und Löschen von Rechten (Routen permission*; aus = 404, Routen bleiben registriert).
+    // Nicht gesetzt/leer = an nur bei APP_ENV local oder testing; true/1/on/yes = an; jeder andere Wert = aus.
+    // Rollen-Rechte-Zuordnung und der Befehl userauth:permission:create sind nicht betroffen.
+    'rechte_formular' => env('USERAUTH_RECHTE_FORMULAR'),
+
     // Selbstregistrierung per E-Mail und Passwort (Routen /register …; aus = Routen liefern 404)
     'registration' => [
         // Stufe für Registrierung, Bestätigungslink und „Link erneut anfordern“: aus | erster | alle.
