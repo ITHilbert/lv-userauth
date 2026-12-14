@@ -1,6 +1,6 @@
 # rechte-formular-3352 (Task #3352, feature)
 
-Spec: `.project/features/rechte-formular-entwicklung/spec.md` (AK1–AK8)
+Spec: `.project/specs/features/verwaltung/rechte-formular-entwicklung.md` (AK1–AK8)
 
 Gehört in ein Paket für alle? Nutzende Apps: IST-Zeiten, berichte, consentlaw, corlog-online.de, dashboard, db-anonymizer, deploy, dokumente, gallerie, homepage-betreuung.com, kunden, newLV, start.lan, upload, wp-updates. a) alle (Auftrag Joerg allgemein); b) ja, Rechte-Seiten in Produktion 404; c) Schalter `USERAUTH_RECHTE_FORMULAR`, Standard local/testing. Entscheidung: allgemein bauen, Major 5.0.0.
 

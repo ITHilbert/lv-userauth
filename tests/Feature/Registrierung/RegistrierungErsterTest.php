@@ -19,7 +19,7 @@ use Throwable;
 
 /**
  * Registrierung im Modus `erster` (#3320): Das erste Konto wird Administrator, danach ist die Registrierung zu.
- * Spec: .project/features/registrierung-erster/spec.md
+ * Spec: .project/specs/features/registrierung/registrierung-erster.md
  *
  * Standardzustand: `userauth.registration.enabled = 'erster'`, Rolle `user` konfiguriert, Rollen dev/admin/user,
  * Tabelle users leer. Andere Werte starten die App neu (`neuStarten()`).

@@ -1,5 +1,5 @@
 # Prüfung: rechte-formular-3352 — 2026-12-14
-Branch `task/rechte-formular-3352` (936e8d3), Spec `.project/features/rechte-formular-entwicklung/spec.md`.
+Branch `task/rechte-formular-3352` (936e8d3), Spec `.project/specs/features/verwaltung/rechte-formular-entwicklung.md`.
 
 | Kriterium / Aussage (Zitat) | Ergebnis | Nachweis |
 |---|---|---|

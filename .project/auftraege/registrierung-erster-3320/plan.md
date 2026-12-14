@@ -1,5 +1,5 @@
 # Plan #3320 Registrierung Modus „erster“
-Spec: .project/features/registrierung-erster/spec.md (selbst freigegeben, automode 2026-12-13)
+Spec: .project/specs/features/registrierung/registrierung-erster.md (selbst freigegeben, automode 2026-12-13)
 Stand: Review 1/2 0 muss, 3 sollte (#3323), 1 kann; abschliessen --geprueft
 Bestehende Tests: tests/Feature/Registrierung/RegistrierungTest.php, tests/Feature/Registrierung/BestaetigungTest.php, tests/Feature/UsersTableSeederTest.php
 

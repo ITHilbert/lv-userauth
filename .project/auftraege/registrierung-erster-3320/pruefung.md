@@ -1,5 +1,5 @@
 # Prüfung: registrierung-erster-3320 — 2026-12-13
-Branch `task/registrierung-erster-3320` (a14ff3e) gegen `main`, Spec `.project/features/registrierung-erster/spec.md`.
+Branch `task/registrierung-erster-3320` (a14ff3e) gegen `main`, Spec `.project/specs/features/registrierung/registrierung-erster.md`.
 Tests aus dem Host-Root: `vendor/bin/phpunit -c packages/userauth/phpunit.xml.dist --bootstrap vendor/autoload.php <datei>`.
 
 | Kriterium / Aussage (Zitat) | Ergebnis | Nachweis |
