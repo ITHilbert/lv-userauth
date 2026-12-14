@@ -11,6 +11,6 @@ Zweiter Fund (POST users/passkeys/reset/{id} bei passkey.enabled=false): bewusst
 - **AK2** Gegeben eine Rechtegruppe mit Rechten, wenn das Löschen der Gruppe scheitert (Ausnahme beim `delete` der Gruppe), dann sind alle Rechte der Gruppe noch vorhanden (Rechte und Gruppe in einer Transaktion).
 - **AK3** Gegeben eine Rechtegruppe mit Rechten, wenn sie gelöscht wird, dann sind Gruppe und Rechte gelöscht und es folgt die Weiterleitung auf `permission` mit Erfolgsmeldung (wie bisher).
 
-Stand: Plan geschrieben, nächster Schritt test-writer
+Stand: T1 fertig (35 Tests grün), nächster Schritt abschliessen
 Bestehende Tests: tests/Feature/NeuesRechtTest.php tests/Feature/LoeschDialogKitComponentTest.php
-- [ ] T1 (AK1, AK2, AK3) [pro] PermissionController::delete: findOrFail zuerst, DB::transaction — Tests: tests/Feature/PermissionGruppeLoeschenTest.php
+- [x] T1 (AK1, AK2, AK3) [pro] PermissionController::delete: findOrFail zuerst, DB::transaction — Tests: tests/Feature/PermissionGruppeLoeschenTest.php

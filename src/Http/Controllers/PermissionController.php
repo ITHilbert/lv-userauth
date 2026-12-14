@@ -306,15 +306,17 @@ final class PermissionController extends Controller
      */
     public function delete($id)
     {
-        // Recht löschen
-        $permissions = Permission::where('group_id', $id)->get();
-        foreach ($permissions as $perm) {
-            $perm->delete();
-        }
-
-        // Rechte Groupe löschen
         $group = PermissionGroup::findOrFail($id);
-        $group->delete();
+
+        // Rechte und Gruppe gemeinsam löschen
+        DB::transaction(function () use ($group) {
+            $permissions = Permission::where('group_id', $group->id)->get();
+            foreach ($permissions as $perm) {
+                $perm->delete();
+            }
+
+            $group->delete();
+        });
 
         return redirect()->route('permission')->with([
             'message' => Lang::get('userauth::permission.MsgDeleteSuccess'),
