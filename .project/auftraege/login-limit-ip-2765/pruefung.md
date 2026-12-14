@@ -1,6 +1,6 @@
 # Prüfung: login-limit-ip-2765 — 2026-12-05
 
-Branch `task/login-limit-ip-2765` (userauth), Commits `a7b68d8` (Spec), `b04b490` (Umsetzung 4.8.0). Spec `.project/features/login-limit-ip/spec.md`.
+Branch `task/login-limit-ip-2765` (userauth), Commits `a7b68d8` (Spec), `b04b490` (Umsetzung 4.8.0). Spec `.project/specs/features/anmeldung/login-limit-ip.md`.
 
 | Kriterium / Aussage (Zitat) | Ergebnis | Nachweis |
 |---|---|---|
