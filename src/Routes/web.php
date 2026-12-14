@@ -23,6 +23,7 @@ use ITHilbert\UserAuth\Http\Controllers\TwoFactorController;
 use ITHilbert\UserAuth\Http\Controllers\UserController;
 use ITHilbert\UserAuth\Http\Middleware\EnsureOidcEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsurePasskeyEnabled;
+use ITHilbert\UserAuth\Http\Middleware\EnsureRechteFormularEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsureRegistrationEnabled;
 use ITHilbert\UserAuth\Http\Middleware\EnsureSocialLoginEnabled;
 use ITHilbert\UserAuth\Http\Middleware\LoginLimitJeIp;
@@ -55,7 +56,9 @@ Route::middleware(['web'])
     ->group(function () {
 
         // Permission routes
-        Route::middleware(config('userauth.routes.permissions_middleware'))
+        // Rechte-Seiten: EnsureRechteFormularEnabled liefert bei `userauth.rechte_formular` aus zur Laufzeit 404 – vor
+        // Anmeldung, Rollenprüfung und CSRF (MiddlewarePrioritaet); die Routen bleiben registriert.
+        Route::middleware([EnsureRechteFormularEnabled::class, ...(array) config('userauth.routes.permissions_middleware')])
             ->prefix(config('userauth.routes.permissions_prefix'))
             ->group(function () {
 

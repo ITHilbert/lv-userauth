@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.0.0 – 2026-12-14
+
+### Geändert
+- Breaking: Rechte-Seiten in Produktion standardmäßig 404. Die Routen `permission*` (Rechte anlegen, bearbeiten, löschen) steuert `USERAUTH_RECHTE_FORMULAR` (`userauth.rechte_formular`): leer = an nur bei `APP_ENV` `local`/`testing`; `true`, `1`, `on`, `yes` = an; sonst aus. Aus antwortet `EnsureRechteFormularEnabled` vor Anmeldung, Rollenprüfung und CSRF mit 404; die Routen bleiben registriert. Rollen-Rechte-Zuordnung, `no-permission` und `userauth:permission:create` bleiben (#3352).
+
+### Neu
+- Blade `@userauthRechteFormular … @else … @enduserauthRechteFormular` (#3352).
+
+### Upgrade
+- Menüpunkt `route('permission')` in `@userauthRechteFormular` legen; in Produktion bei Bedarf `USERAUTH_RECHTE_FORMULAR=true` (README „Upgrade auf 5.0“).
+
 ## 4.9.3 – 2026-12-14
 
 ### Behoben
