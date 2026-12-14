@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.9.3 – 2026-12-14
+
+### Behoben
+- Löschen einer Rechtegruppe prüft zuerst, ob die Gruppe existiert (sonst 404, ohne dass Rechte gelöscht werden), und löscht Rechte und Gruppe in einer Transaktion – scheitert das Löschen der Gruppe, bleiben ihre Rechte erhalten (#2556).
+
 ## 4.9.2 – 2026-12-13
 
 ### Intern
