@@ -1,8 +1,13 @@
-# Spec loesch-dialog-kit-component (#2449)
-Risiko: normal — ersetzt Markup und Skript des Lösch-Dialogs der drei Verwaltungslisten durch die Kit-Component; Ziel-Routen und Löschlogik im Backend bleiben unverändert. Neue Asset-Routen liefern nur zwei statische Kit-Dateien (kein Nutzerinput, Whitelist).
-Art: Refactoring (Folge aus #2439; laravel-kit 1.14.0 liefert die Component mit Sprachdateien, #2451)
-Status: freigegeben (Task #2449 `freigabe`; Antwort Torrent-Admin: userauth liefert die Kit-Module selbst aus, Component per Sprachdateien übersetzt; Moderator selbst im automode)
-Rückbau: entfällt (kein Übergangsstand)
+<!-- spec-status: ungeprueft -->
+# Lösch-Dialog als Kit-Component
+
+## Zweck
+Der Lösch-Dialog der drei Verwaltungslisten (Benutzer, Rollen, Rechte) kommt aus `<x-kit::dialog-delete>` des laravel-kit mit dessen Modul-Skript; Ziel-Routen und Löschlogik im Backend bleiben (userauth 4.7.0, #2449; laravel-kit 1.14.0 mit Sprachdateien, #2451).
+
+## Regeln
+- userauth liefert die zwei Kit-Module `loesch-dialog.js` und `loeschen.js` selbst über eigene Asset-Routen aus (feste Whitelist, kein Nutzerinput); die Texte der Component kommen aus den Sprachdateien des Kits.
+- Das Partial `partials/loeschen.blade.php` wird genau einmal je Seite eingebunden (das Kit-Modul verdrahtet einen Dialog pro Seite).
+- Die Verwaltung braucht `laravelkit.theme=kern`, siehe [Verwaltungsseiten im Theme kern](kern-umstellung.md).
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben die Listen Benutzer, Rollen, Rechte (Theme `kern`, Sprache `de`), Wenn sie gerendert werden, Dann steht der Dialog aus `<x-kit::dialog-delete>`: Wurzel `[data-kit-delete-dialog]` mit `data-route` = Lösch-Route mit ID 0 der jeweiligen Liste (`user.delete`, `role.delete`, `permission.delete`), Überschrift mit dem bisherigen Titel („Benutzer löschen“ usw.) und dem bisherigen Text, zwei Buttons „Abbrechen“ und „Löschen“ (Sprache `en`: „Cancel“, „Delete“), und genau ein Formular `#formDelete` (Methode POST, `_method=DELETE`, `_token`) — aus der Component, nicht aus dem Partial.
@@ -15,8 +20,4 @@ Rückbau: entfällt (kein Übergangsstand)
 - **AK8** Gegeben das Verhalten im Browser (Fake-DOM-Test `tests/js/`), Wenn ein Lösch-Button der Liste (`data-kit-delete="5"`) geklickt und „Löschen“ bestätigt wird, Dann setzt `initLoeschDialog()` aus dem Kit die Action des `#formDelete` auf die Route mit ID 5 und sendet es; Abbrechen, Overlay-Klick und Escape schließen ohne Senden (die bisherigen Fälle der Datei `tests/js/loeschen-dialog.test.mjs`, jetzt gegen das Kit-Modul statt gegen das Inline-Skript).
 - **AK9** Gegeben die bestehenden Tests der Verwaltung (`tests/Feature/AdminViewsKitTest.php`, `tests/Feature/KernDokuTest.php`, `tests/Feature/Nachbesserung/DialogDeleteTitelTest.php`, `tests/Feature/LoeschDialogTest.php`), Wenn sie laufen, Dann sind sie grün bzw. an die Component angepasst; jede Anpassung bleibt in der Aussage gleich (Dialog vorhanden, Titel/Text, Formular, kein Inline-Handler) und der test-writer zieht sie nach.
 
-## Nicht-Ziele
-Andere Seiten mit Lösch-Dialog, Theme-Unterstützung außer `kern` (die Verwaltung braucht `laravelkit.theme=kern`, wie bisher dokumentiert), Änderungen an laravel-kit.
-
-## Entscheidungsspielraum
-Auflösung des Kit-`js/`-Ordners (über die Datei des ServiceProviders des Kits), Namen der Controller-Methoden, Aufbau der Tests, CSS-Feinheiten im Rahmen von AK6.
+## Offene Punkte

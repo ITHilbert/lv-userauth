@@ -1,11 +1,14 @@
-# Spec: zugriff-403 (#2183)
+<!-- spec-status: ungeprueft -->
+# Antwort bei fehlendem Recht
 
-Art: Spec-Lücke (Erweiterung von `userauth.redirect_on_no_permission`; bestehende AKs aus „kleine-fehler“ AK3/AK4 und das Verhalten für Standard `login` und `no-permission` bleiben).
-Risiko: normal (Rechte/Zugänge berührt: fehlende Rechte liefern weiterhin nie den Inhalt der Route).
-Selbst freigegeben im Automode (Stapel 2026-11-25-1926), Annahme siehe Protokoll.
+## Zweck
+`hasRole`, `isAdmin`, `hasPermission`, `hasPermissionAnd`, `hasPermissionOr` antworten bei fehlendem Recht nach `userauth.redirect_on_no_permission`; mit dem Wert `'403'` bekommen angemeldete Benutzer und Clients Status 403 statt einer Umleitung (#2183).
 
-## Hintergrund
-`hasRole`, `isAdmin`, `hasPermission`, `hasPermissionAnd`, `hasPermissionOr` antworten bei fehlendem Recht mit einer Umleitung (`ZugriffVerweigert::fehlendesRecht()`). Mit dem Standard `login` landet ein bereits angemeldeter Benutzer auf /login; Clients und Tests, die 403 erwarten, bekommen 302.
+## Regeln
+- Werte von `redirect_on_no_permission`: `login` (Standard, Umleitung auf /login), `no-permission` (Umleitung auf die Seite `no-permission`, Status 200), `'403'`.
+- Fehlende Rechte liefern nie den Inhalt der Route.
+- Umsetzung an einer Stelle für alle fünf Middlewares (`ZugriffVerweigert::fehlendesRecht()`); Fehlerseite Laravel-Standard `abort(403)` mit Text `userauth::permission.no-permission`.
+- Eine POST-Anfrage ohne Recht mit `'403'` ergibt ebenfalls 403.
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben `userauth.redirect_on_no_permission = '403'` und ein angemeldeter Benutzer ohne das Recht, wenn er eine Route mit `hasRole`, `isAdmin`, `hasPermission`, `hasPermissionAnd` bzw. `hasPermissionOr` aufruft, dann antwortet die Anwendung mit Status 403 (keine Umleitung) und der Inhalt der Route erscheint nicht.
@@ -15,12 +18,5 @@ Selbst freigegeben im Automode (Stapel 2026-11-25-1926), Annahme siehe Protokoll
 - **AK5** Gegeben der Standard (`login`) bzw. `no-permission`, wenn ein angemeldeter Benutzer ohne Recht abgelehnt wird, dann bleibt das Verhalten unverändert (Umleitung auf `login` bzw. `no-permission`).
 - **AK6** Gegeben `config/config.php` und README, dann nennt der Kommentar zu `redirect_on_no_permission` den Wert `'403'`, und die README erklärt ihn im Abschnitt zu den Middlewares bzw. Rechten.
 
-## Randfälle
-- Randfall 1: Eine POST-Anfrage ohne Recht mit `'403'` ergibt ebenfalls 403.
-
-## Nicht-Ziele
-- Der Standardwert bleibt `login` (Wechsel wäre eine inkompatible Änderung; Entscheidung bei Joerg, im Protokoll offen).
-- Keine neue Seite, keine Änderung der Seite `no-permission` (bleibt Status 200).
-
-## Entscheidungsspielraum
-Umsetzung in `ZugriffVerweigert` (eine Stelle für alle fünf Middlewares). Fehlerseite: Laravel-Standard `abort(403)` mit Text `userauth::permission.no-permission`.
+## Offene Punkte
+- Das Grundverhalten (Umleitung bei `login` und `no-permission`, AK5) stammt aus der Spec „kleine-fehler“ (AK3/AK4, `tests/Feature/KleineFehlerTest.php`), die im Paket nicht als Spec vorliegt.

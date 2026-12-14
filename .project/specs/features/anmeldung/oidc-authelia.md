@@ -1,15 +1,16 @@
-# Spec: oidc-authelia (#2204)
+<!-- spec-status: ungeprueft -->
+# Anmeldung über OIDC (Authelia)
 
-Art: Feature (neue Anmeldeart, zwei neue Routen).
-Risiko: kritisch (Anmeldung, Zugänge, neue Routen, Token-Prüfung).
-Rechtegrenze: Anmeldung — Gast wird nur mit gültigem, signiertem id_token und dem state der eigenen Sitzung angemeldet (Tests AK4, AK7)
-Selbst freigegeben im Automode (Stapel 2026-11-26-1316): Auftrag Joerg (Telegram 870/872, 2026-11-26) steht im Task; Annahmen siehe Protokoll und „Entscheidungsspielraum“.
-Marketing: entfällt (keine neue Seite; nur ein Knopf auf der vorhandenen Login-Seite).
+## Zweck
+Anmeldung über einen zentralen OpenID-Connect-Anbieter (Authelia, `https://auth.lan`) als weitere Anmeldeart neben Passwort, Social Login und Passkey (#2204, #2226). Ohne `USERAUTH_OIDC_ENABLED` bleibt alles wie ohne OIDC.
 
-## Hintergrund
-Der Homeserver-Admin hat Authelia (`https://auth.lan`) als zentralen Anmeldedienst eingerichtet (OpenID Connect, Authorization-Code-Flow, `client_secret_post`, Scopes `openid profile email groups`, RS256, kein Consent-Screen). userauth bekommt OIDC als weitere Anmeldeart neben Passwort und Google. Alle Einstellungen kommen aus der `.env`; ohne `USERAUTH_OIDC_ENABLED` bleibt alles wie heute. Redirect-URI ist fest `https://<app>.lan/auth/oidc/callback`.
+## Daten
+- Benutzer (`users`), Rollen.
+- Verknüpfung in `user_social_accounts` mit Anbieter `oidc` (keine eigene Tabelle).
 
-Config-Schlüssel `userauth.oidc.*` (Quelle `.env`):
+## Regeln
+- Anbieter: Authorization-Code-Flow, `client_secret_post`, Scopes `openid profile email groups`, RS256, kein Consent-Screen. Redirect-URI fest `https://<app>.lan/auth/oidc/callback`.
+- Config-Schlüssel `userauth.oidc.*` (Quelle `.env`):
 
 | .env | Config | Standard |
 |---|---|---|
@@ -24,7 +25,13 @@ Config-Schlüssel `userauth.oidc.*` (Quelle `.env`):
 | `USERAUTH_OIDC_GROUP_ROLES` | `group_roles` | leer; Format `gruppe=rolle,gruppe2=rolle2` (z. B. `admins=admin`) |
 | `USERAUTH_OIDC_AUTO_REDIRECT` | `auto_redirect` | `true` (ab #2226; vorher `false`) |
 
-„Konfiguriert“ heißt: `enabled` und `issuer`, `client_id`, `client_secret` nicht leer.
+- „Konfiguriert“ heißt: `enabled` und `issuer`, `client_id`, `client_secret` nicht leer.
+- Kein PKCE, kein Caching von Discovery und JWKS, kein Refresh-Token; Abmelden bleibt lokal (kein Single Logout). Rollen werden nur bei Neuanlage gesetzt, nie bei späteren Anmeldungen abgeglichen.
+- `groups` fehlt oder ist kein Array → leere Gruppenliste, keine Fehlermeldung.
+- `aud` im `id_token` ist ein Array → gültig, wenn `client_id` enthalten ist.
+- `ca_bundle` zeigt auf eine nicht vorhandene Datei → allgemeine Fehlermeldung beim Anmelden (kein 500).
+- Ein Anbieter-Wert `oidc` in `user_social_accounts` erscheint nicht als „Verbinden“-Anbieter auf der Social-Konten-Seite und nicht in `ListAvailableSocialProviders`; die Social-Routen mit `{provider}=oidc` liefern 404.
+- Angemeldeter Benutzer ruft den Callback auf → keine Verknüpfung, Weiterleitung an `redirect_after_login`.
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben `userauth.oidc.enabled = false` (Standard), wenn `GET /auth/oidc/redirect` oder `GET /auth/oidc/callback` aufgerufen wird, dann antwortet die Anwendung mit 404, die Login-Seite zeigt keinen OIDC-Knopf, und `GET /login` und `POST /login` verhalten sich wie vor der Änderung.
@@ -51,19 +58,4 @@ Config-Schlüssel `userauth.oidc.*` (Quelle `.env`):
 - **AK22** (#2226) Gegeben Auto-Redirect aktiv (OIDC aktiv, konfiguriert, `auto_redirect = true`), wenn ein Benutzer sich abmeldet (`POST /logout`, auch als Gast bzw. beim Abbruch der Zwei-Faktor-Anmeldung), dann leitet die Anwendung auf `login?abgemeldet=1` weiter statt auf `userauth.redirect_after_logout`. Gegeben ein Gast ruft `GET /login?abgemeldet=1` auf, dann erfolgt keine automatische Weiterleitung zum Anbieter; die Seite zeigt eine Abmeldemeldung (übersetzt de/en), den Knopf „Wieder anmelden“ (Link auf `userauth.oidc.redirect`, Text aus `button_text`) und das Anmeldeformular (wie `?lokal=1`). Ist der Auto-Redirect nicht aktiv, dann gilt die Abmeldung wie bisher (`redirect_after_logout`).
 - **AK23** (#2226) Gegeben README, CHANGELOG und `config.php`, dann beschreiben sie den neuen Standard (`USERAUTH_OIDC_AUTO_REDIRECT` = `true`, `false` schaltet ab), den Notzugang `/login?lokal=1`, die Abmeldeseite `?abgemeldet=1` und dass alle Fehler im OIDC-Ablauf auf `login?lokal=1` führen (keine Schleife); der CHANGELOG nennt Version 4.3.0.
 
-## Randfälle
-- Randfall 1: `groups` fehlt oder ist kein Array → leere Gruppenliste, keine Fehlermeldung.
-- Randfall 2: `aud` im `id_token` ist ein Array → gültig, wenn `client_id` enthalten ist.
-- Randfall 3: `ca_bundle` zeigt auf eine nicht vorhandene Datei → allgemeine Fehlermeldung beim Anmelden (kein Absturz mit 500).
-- Randfall 4: Ein Anbieter-Wert `oidc` in `user_social_accounts` erscheint nicht als „Verbinden“-Anbieter auf der Social-Konten-Seite und nicht in `ListAvailableSocialProviders`; die Social-Routen mit `{provider}=oidc` liefern 404.
-- Randfall 5: Angemeldeter Benutzer ruft den Callback auf → keine Verknüpfung, Weiterleitung an `redirect_after_login`.
-
-## Nicht-Ziele
-- Kein PKCE, kein Caching von Discovery und JWKS, kein Refresh-Token.
-- Keine Abmeldung am Anbieter (Single Logout, Back-Channel): Abmelden bleibt lokal.
-- Keine Rollenabgleichung bei jeder Anmeldung, nur bei Neuanlage.
-- Keine Änderung an Host-Apps und deren `.env`/Zertifikaten: das sind Folge-Tasks je Projekt.
-- Keine neue Datenbankmigration (Anbieter `oidc` passt in die vorhandene Spalte, Prüfung im Plan T1).
-
-## Entscheidungsspielraum
-Klassennamen, Aufteilung in Klassen (Port `OidcIdentityProvider`, Adapter mit Guzzle und `Firebase\JWT\JWT`/`JWK`), Übersetzungsschlüssel, interne DTOs. Erweiterung von `SocialProvider` um `Oidc` ist erlaubt, wenn Randfall 4 hält. Keine neuen Pakete außer `firebase/php-jwt` (liegt schon über Socialite im Projekt) und Guzzle.
+## Offene Punkte

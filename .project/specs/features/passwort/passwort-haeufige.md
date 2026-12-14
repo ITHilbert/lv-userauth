@@ -1,11 +1,16 @@
-# Häufige Passwörter ablehnen (userauth, #2342)
+<!-- spec-status: ungeprueft -->
+# Häufige Passwörter ablehnen
 
-Typ: feature (Task #2342, Bedarf corlog-online.de #2334)
-Risiko: normal
-Entscheidung: selbst freigegeben (automode, 2026-11-27)
+## Zweck
+Per Config `userauth.passwort.haeufige_ablehnen` (Standard `false`) lehnt `NeuesPasswortRegeln::regeln()['password']` Passwörter aus einer mitgelieferten Liste häufiger Passwörter ab (NIST SP 800-63B, #2342).
 
-## Ziel
-Per Config `userauth.passwort.haeufige_ablehnen` (Standard `false`) lehnt `NeuesPasswortRegeln::regeln()['password']` Passwörter aus einer mitgelieferten Liste häufiger Passwörter ab (NIST SP 800-63B). Gilt überall, wo `NeuesPasswortRegeln` greift: Ändern, Zurücksetzen mit Token, Admin anlegen/ändern, Registrierung. Kein Drittdienst, das Passwort verlässt den Server nicht.
+## Regeln
+- Gilt überall, wo `NeuesPasswortRegeln` greift: Ändern, Zurücksetzen mit Token, Admin anlegen/ändern, Registrierung.
+- Kein Drittdienst, das Passwort verlässt den Server nicht.
+- Ungültiger Wert (kein Bool-Wert, z. B. „abc“) wirkt wie `false`; Strings „true“, „1“, „on“ wirken wie `true` (Env liefert Strings).
+- Passwort kein String: die Regel `string` greift, die Listenprüfung überspringt es.
+- Liste: Kleinbuchstaben, eindeutig, je Zeile ein Eintrag, Datei `src/Resources/daten/haeufige-passwoerter.txt` (aus SecLists `Pwdb_top-100000.txt`, MIT, getrimmt, klein, ohne Duplikate).
+- Fehlt die Datei oder ist sie unlesbar, lehnt die Regel nichts ab (kein Absturz).
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben `userauth.passwort.haeufige_ablehnen` = true und `min_laenge` = 12, wenn `POST /password/update` das Passwort „password1234“ bekommt, dann Validierungsfehler im Feld `password` und der Hash bleibt unverändert.
@@ -17,18 +22,4 @@ Per Config `userauth.passwort.haeufige_ablehnen` (Standard `false`) lehnt `Neues
 - **AK7** Gegeben `haeufige_ablehnen` = true, wenn Passwörter geprüft werden, dann findet keine Netzabfrage statt (`Http::fake()` sieht keine Anfrage) und die Liste wird je Prozess nur einmal geladen und als Hash-Set durchsucht (1000 Prüfungen in unter 1 Sekunde).
 - **AK8** Gegeben das Paket, wenn die Config gelesen wird, dann enthält `src/Config/config.php` `passwort.haeufige_ablehnen` mit Standard `false` (Env `USERAUTH_PASSWORT_HAEUFIGE_ABLEHNEN`); die README nennt Einstellung, Quelle (SecLists `Pwdb_top-100000.txt`) und Lizenz (MIT), der CHANGELOG hat einen Eintrag `4.5.0`.
 
-## Randfälle
-- Ungültiger Wert (kein Bool-Wert, z. B. „abc“): wirkt wie `false`; Strings „true“, „1“, „on“ wirken wie `true` (Env liefert Strings).
-- Passwort kein String: die Regel `string` greift, die Listenprüfung überspringt es.
-- Liste: Kleinbuchstaben, eindeutig, je Zeile ein Eintrag, Datei `src/Resources/daten/haeufige-passwoerter.txt` (aus SecLists `Pwdb_top-100000.txt`, MIT, bereinigt: getrimmt, klein, ohne Duplikate; bereits im Repo angelegt).
-- Fehlt die Datei oder ist unlesbar, lehnt die Regel nichts ab (kein Absturz).
-
-## Nicht-Ziele
-- Keine Abfrage bei haveibeenpwned, keine weiteren Passwortregeln (Zeichenklassen), keine Änderung am Login.
-
-## Entscheidungsspielraum
-- Regel als eigene Klasse `src/Rules/HaeufigesPasswortRule.php` (Laravel `ValidationRule`), eingehängt in `NeuesPasswortRegeln::regeln()` nur bei aktiver Config. Hash-Set per `static`-Property (`array_flip`). Keine neuen Pakete.
-- Release: Minor 4.5.0 vergibt der Moderator beim Merge.
-
-## Rückbau
-Rückbau: entfällt (keine Übergangslösung)
+## Offene Punkte

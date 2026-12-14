@@ -1,15 +1,16 @@
-# Spec: passkey-login (#2220)
+<!-- spec-status: ungeprueft -->
+# Anmeldung mit Passkey
 
-Art: Feature (neue Anmeldeart, neue Routen, neue Tabelle).
-Risiko: kritisch (Anmeldung, Zugänge, neue Routen, Migration, Kryptoprüfung).
-Rechtegrenze: Anmeldung — Gast wird nur mit gültiger, signierter Assertion einer eingetragenen Passkey-Anmeldeinformation und der Challenge der eigenen Sitzung angemeldet (Tests AK6, AK7)
-Selbst freigegeben im Automode (Stapel 2026-11-26-1520): Auftrag Joerg im Task #2220 (Telegram 632/634/636); Konzept im Task-Protokoll; Annahmen siehe „Entscheidungsspielraum“.
-Marketing: entfällt (keine neue Seite; ein Knopf auf der Login-Seite und eine Verwaltungsseite im vorhandenen Layout).
+## Zweck
+Benutzer melden sich mit Passkey (WebAuthn: Fingerabdruck, Gesichtserkennung, Geräte-PIN, Sicherheitsschlüssel) an; der Passkey ersetzt das Passwort. Apps mit Authelia bleiben bei OIDC, alle anderen Apps mit userauth bekommen Passkeys; das Verhalten ist je Projekt konfigurierbar (#2220).
 
-## Hintergrund
-Benutzer sollen sich mit Passkey (WebAuthn, z. B. Fingerabdruck, Gesichtserkennung, Geräte-PIN, Sicherheitsschlüssel) anmelden können. Der Passkey ersetzt das Passwort, ergänzt aber nicht OIDC/Authelia: Apps mit Authelia bleiben bei OIDC, alle anderen Apps mit userauth (z. B. Kundenprojekte) bekommen Passkeys. Das Verhalten ist je Projekt konfigurierbar. Bibliothek: `web-auth/webauthn-lib` (^5.3), kapselt hinter einem Port (Schichtung wie OIDC). Anmeldeinformationen sind „discoverable“ (der Benutzer wählt am Gerät sein Konto, keine Eingabe von E-Mail), die Benutzerverifikation (Fingerabdruck, PIN) ist Pflicht; daher entfällt der Zwei-Faktor-Code wie bei OIDC.
+## Daten
+- [Passkey](../../domain/passkey.md)
+- Benutzer (`users`)
 
-Config-Schlüssel `userauth.passkey.*` und `userauth.passwort_login` (Quelle `.env`):
+## Regeln
+- Bibliothek `web-auth/webauthn-lib`, gekapselt hinter einem Port (Schichtung wie OIDC). Anmeldeinformationen sind „discoverable“ (der Benutzer wählt am Gerät sein Konto, keine Eingabe der E-Mail), Benutzerverifikation ist Pflicht; daher entfällt der Zwei-Faktor-Code wie bei OIDC.
+- Config-Schlüssel `userauth.passkey.*` und `userauth.passwort_login` (Quelle `.env`):
 
 | .env | Config | Standard |
 |---|---|---|
@@ -19,9 +20,15 @@ Config-Schlüssel `userauth.passkey.*` und `userauth.passwort_login` (Quelle `.e
 | `USERAUTH_PASSKEY_ORIGINS` | `passkey.origins` | leer = Ursprung aus `app.url`; sonst kommagetrennte Liste (`https://a.lan,https://b.lan`) |
 | `USERAUTH_PASSWORT_LOGIN` | `passwort_login` | `immer`; weitere Werte `ohne_passkey`, `nie`; jeder andere Wert wirkt wie `immer` |
 
-`passwort_login`: `immer` = Passwort-Anmeldung für alle wie heute. `ohne_passkey` = ein Benutzer, der mindestens einen Passkey hat, kann sich nicht mehr mit Passwort anmelden (Passkey ersetzt das Passwort; Benutzer ohne Passkey melden sich weiter mit Passwort an und richten dann ihren Passkey ein). `nie` = die Passwort-Anmeldung ist für alle gesperrt (sinnvoll für Apps nur mit OIDC, Google oder Passkey). Die Schalter für OIDC (`userauth.oidc.*`) und Social Login bleiben unberührt. „Nur Passkey“ = `passkey.enabled=true` + `passwort_login=ohne_passkey` (bzw. `nie`), „nur OIDC“ = `passkey.enabled=false` + `passwort_login=nie` + OIDC an, „Passkey und Passwort“ = `passkey.enabled=true` + `passwort_login=immer`.
-
-Neue Tabelle `user_passkeys`: `id`, `user_id` (Fremdschlüssel auf `users`, bei Löschen des Benutzers mitgelöscht), `name` (Bezeichnung, z. B. „Handy“), `credential_id` (eindeutig, Hash oder Base64url der Kennung), `credential_source` (serialisierte Anmeldeinformation mit öffentlichem Schlüssel, Zähler), `last_used_at` (nullable), `timestamps`.
+- `passwort_login`: `immer` = Passwort-Anmeldung für alle. `ohne_passkey` = ein Benutzer mit mindestens einem Passkey kann sich nicht mehr mit Passwort anmelden (Benutzer ohne Passkey melden sich weiter mit Passwort an und richten dann ihren Passkey ein). `nie` = Passwort-Anmeldung für alle gesperrt (Apps nur mit OIDC, Google oder Passkey). Die Schalter für OIDC und Social Login bleiben unberührt.
+- Betriebsarten: „Nur Passkey“ = `passkey.enabled=true` + `passwort_login=ohne_passkey` (bzw. `nie`); „nur OIDC“ = `passkey.enabled=false` + `passwort_login=nie` + OIDC an; „Passkey und Passwort“ = `passkey.enabled=true` + `passwort_login=immer`.
+- Keine Attestation-Prüfung (`attestation = none`); kein Passkey als zweiter Faktor zusätzlich zum Passwort; keine Passkey-Registrierung für Gäste (der erste Passkey entsteht nach der ersten Anmeldung auf anderem Weg). Wiederherstellung ohne Zugang nur durch Administrator oder Artisan-Befehl (AK15, AK16).
+- Browser ohne WebAuthn (`window.PublicKeyCredential` fehlt) → Knopf deaktiviert mit Hinweistext, das Passwortformular (wenn erlaubt) bleibt nutzbar.
+- Benutzer bricht den Dialog des Browsers ab (`NotAllowedError`) → Meldung „Anmeldung abgebrochen“, keine Anfrage an den Server.
+- Zwei Passkeys eines Benutzers → beide funktionieren und stehen in der Liste; `credential_id` ist je Passkey eindeutig.
+- `origins` mit mehreren Ursprüngen → jeder davon gültig, jeder andere abgelehnt.
+- Gelöschter Benutzer (Soft Delete oder echt) wird per Passkey nicht angemeldet (AK7); bei echtem Löschen werden die Passkeys mitgelöscht.
+- Das Hinzufügen eines Passkeys verlangt eine frische Bestätigung, siehe [Passkey hinzufügen nur nach Bestätigung](passkey-bestaetigung.md).
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben `userauth.passkey.enabled = false` (Standard), wenn eine der Routen `userauth.passkey.login.options`, `userauth.passkey.login`, `userauth.passkey.register.options`, `userauth.passkey.register`, `userauth.passkey.index`, `userauth.passkey.destroy` aufgerufen wird, dann antwortet die Anwendung mit 404; die Login-Seite zeigt keinen Passkey-Knopf, und `GET /login` und `POST /login` verhalten sich wie vor der Änderung. Die Routen sind immer registriert (404 zur Laufzeit, Wirkung ohne neuen Routen-Cache); die Middleware liefert den 404 vor der CSRF-Prüfung.
@@ -47,19 +54,4 @@ Neue Tabelle `user_passkeys`: `id`, `user_id` (Fremdschlüssel auf `users`, bei 
 - **AK21** Gegeben eine Anmeldung per Passkey zu einem Konto, dessen Benutzer die Rolle und Rechte wie bei Passwort-Anmeldung besitzt, dann gelten Rechte, `hasPermission` und Impersonate unverändert (die Anmeldung geht über denselben Guard wie die Passwort-Anmeldung).
 - **AK22** Gegeben eine Impersonate-Sitzung (Sitzung enthält `impersonated_by`), wenn `POST /passkey/register/options`, `POST /passkey/register` oder `DELETE /passkey/{id}` aufgerufen wird, dann wird abgelehnt (JSON-Routen 403 mit allgemeiner Meldung, `DELETE` 403), es wird kein Passkey gespeichert oder gelöscht und keine Challenge angelegt; ohne Impersonate-Sitzung funktionieren dieselben Aufrufe (Gegenprobe). `GET /passkey` bleibt lesbar. (Ergänzt im Automode 2026-11-26 nach Review-Fund, Rechtegrenze: kein neuer Anmeldeweg über eine übernommene Sitzung.)
 
-## Randfälle
-- Randfall 1: Das Skript läuft in einem Browser ohne WebAuthn (`window.PublicKeyCredential` fehlt) → der Knopf ist deaktiviert mit Hinweistext, das Passwortformular (wenn erlaubt) bleibt nutzbar.
-- Randfall 2: Der Benutzer bricht den Dialog des Browsers ab (`NotAllowedError`) → Meldung „Anmeldung abgebrochen“, keine Anfrage an den Server.
-- Randfall 3: Zwei Passkeys eines Benutzers → beide funktionieren, beide stehen in der Liste, die `credential_id` ist je Passkey eindeutig.
-- Randfall 4: `origins` enthält mehrere Ursprünge → jeder davon ist gültig, jeder andere wird abgelehnt.
-- Randfall 5: Wird der Benutzer gelöscht (Soft Delete oder echt), melden Passkeys den Benutzer nicht mehr an (AK7); bei echtem Löschen werden die Zeilen mitgelöscht.
-
-## Nicht-Ziele
-- Keine Wiederherstellung per Mail-Link für Benutzer ohne Zugang (Folge-Task; bis dahin Administrator oder Artisan-Befehl, AK15/AK16).
-- Keine Attestation-Prüfung (`attestation = none`), keine Beschränkung auf bestimmte Geräte oder Hersteller.
-- Kein Passkey als zweiter Faktor zusätzlich zum Passwort (er ersetzt das Passwort).
-- Keine Änderungen an Host-Apps (`.env`, Konfiguration): Folge-Aufgaben je Projekt.
-- Keine Passkey-Registrierung für Gäste (neue Konten bekommen ihren ersten Passkey nach der ersten Anmeldung auf anderem Weg).
-
-## Entscheidungsspielraum
-Klassennamen und Aufteilung (Port `PasskeyVerfahren` o. ä., Adapter mit `web-auth/webauthn-lib`, Repository für Anmeldeinformationen), Spaltentypen von `credential_id` und `credential_source`, DTOs, Übersetzungsschlüssel, Aufbau des JavaScripts (reines JavaScript ohne Build-Schritt, ohne Fremdbibliothek, liefert die Route `userauth.assets.passkey`), Gestaltung der Verwaltungsseite im vorhandenen Layout. Neue Pakete außer `web-auth/webauthn-lib` (und seinen Abhängigkeiten) nur nach Bedarf der Bibliothek.
+## Offene Punkte

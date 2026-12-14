@@ -1,17 +1,21 @@
-# Spec: passkey-bestaetigung (#2225)
+<!-- spec-status: ungeprueft -->
+# Passkey hinzufügen nur nach Bestätigung
 
-Art: Feature (neue Routen, Sicherheitsgrenze).
-Risiko: kritisch (Anmeldung, Zugänge, neue Routen, Sitzung).
-Rechtegrenze: Ein Passkey wird nur hinzugefügt, wenn der Benutzer sich in den letzten `passkey.bestaetigung_minuten` Minuten durch aktuelles Passwort oder einen vorhandenen Passkey bestätigt hat (Tests AK1–AK3).
-Selbst freigegeben im Automode (Lauf 2026-11-26-2303): Auftrag Joerg im Task #2225 („ja“ auf beide Punkte, Chat 2026-11-26 22:04); Annahmen siehe „Entscheidungsspielraum“.
-Marketing: entfällt (keine neue Seite; eine Bestätigungsabfrage in der vorhandenen Passkey-Verwaltung).
+## Zweck
+Wer eine Sitzung übernimmt (gestohlenes Cookie, offener Rechner), soll keinen dauerhaften Zugang per „Passkey hinzufügen“ einrichten können („sudo mode“, gleichwertig zu „Passwort ändern“ mit aktuellem Passwort). Social-Verknüpfungen sind unter Impersonate gesperrt (#2225).
 
-## Hintergrund
-Wer eine Sitzung übernimmt (gestohlenes Cookie, offener Rechner), richtet heute mit „Passkey hinzufügen“ einen dauerhaften Zugang ein, bei `passwort_login = ohne_passkey` sperrt das sogar das Passwort des Inhabers. „Passwort ändern“ verlangt das aktuelle Passwort (`PasswortAendernRequest`); das Hinzufügen eines Passkeys ist gleichwertig („sudo mode“). Außerdem sind Social-Verknüpfungen unter Impersonate nicht gesperrt (`VerbietetImpersonate` schützt nur die Passkey-Routen).
+## Daten
+- [Passkey](../../domain/passkey.md)
+- Benutzer (`users`), Social-Verknüpfungen (`user_social_accounts`)
 
-Config `userauth.passkey.bestaetigung_minuten` (`.env` `USERAUTH_PASSKEY_BESTAETIGUNG_MINUTEN`), Standard `10`; Werte unter 1 oder nicht numerisch wirken wie `10`.
-
-Die Bestätigung steht in der Sitzung (`userauth.passkey_bestaetigt_bis`, Zeitstempel). Sie gilt nur für diese Sitzung und diesen Benutzer (`userauth.passkey_bestaetigt_fuer` = Benutzer-ID); Anmelden, Abmelden und Sitzungswechsel (`session()->regenerate()` bei Login) löschen sie.
+## Regeln
+- Config `userauth.passkey.bestaetigung_minuten` (`.env` `USERAUTH_PASSKEY_BESTAETIGUNG_MINUTEN`), Standard `10`; Werte unter 1 oder nicht numerisch wirken wie `10`.
+- Die Bestätigung steht in der Sitzung (`userauth.passkey_bestaetigt_bis`, Zeitstempel) und gilt nur für diese Sitzung und diesen Benutzer (`userauth.passkey_bestaetigt_fuer` = Benutzer-ID); Anmelden, Abmelden und Sitzungswechsel (`session()->regenerate()` beim Login) löschen sie.
+- Bestätigung per aktuellem Passwort oder per vorhandenem Passkey.
+- Keine Bestätigung für Passkey-Löschen, Passwort ändern (hat sie schon) oder Social-Trennen.
+- Benutzer ohne nutzbares Passwort und ohne Passkey (z. B. nur OIDC/Social) kann nichts bestätigen und also keinen ersten Passkey hinzufügen; die Meldung nennt den Weg „Passwort über ‚Passwort vergessen‘ setzen“.
+- Die Bestätigung gilt nicht für andere Benutzer in derselben Browser-Sitzung (nach Impersonate-Ende, Benutzerwechsel): `passkey_bestaetigt_fuer` ≠ aktuelle Benutzer-ID → ungültig.
+- Zwei Registrierungen innerhalb der Frist sind beide erlaubt (die Bestätigung wird beim Hinzufügen nicht verbraucht).
 
 ## Akzeptanzkriterien
 - **AK1** Gegeben Passkeys aktiv und ein angemeldeter Benutzer ohne gültige Bestätigung, wenn `POST /passkey/register/options` oder `POST /passkey/register` aufgerufen wird, dann antwortet die Anwendung mit 403 und JSON `{"message": <übersetzt de/en>, "bestaetigung_erforderlich": true}`; es entsteht keine Challenge in der Sitzung und kein Passkey.
@@ -28,20 +32,4 @@ Die Bestätigung steht in der Sitzung (`userauth.passkey_bestaetigt_bis`, Zeitst
 - **AK12** Gegeben die README und der CHANGELOG, wenn sie gelesen werden, dann nennt die README `USERAUTH_PASSKEY_BESTAETIGUNG_MINUTEN` mit Standard 10 und das Verhalten „Bestätigung per Passwort oder Passkey“; der CHANGELOG hat einen Eintrag `4.4.0`.
 - **AK13** Gegeben `POST /passkey/bestaetigen/optionen` und `POST /passkey/bestaetigen/assertion`, wenn sie mehr als 30-mal pro Minute aufgerufen werden, dann antwortet die Anwendung mit 429 (`throttle:30,1`, wie die Passkey-Anmeldung); gegeben eine gültige Assertion nach AK6, dann schreibt die Anwendung Signaturzähler und „zuletzt benutzt“ des Passkeys fort wie bei der Anmeldung.
 
-## Randfälle
-1. Benutzer ohne nutzbares Passwort und ohne Passkey (z. B. nur OIDC/Social, Zufallspasswort) kann nichts bestätigen und also keinen ersten Passkey hinzufügen. Das ist gewollt als sicherster Standard; die Meldung nennt dann den Weg „Passwort über ‚Passwort vergessen‘ setzen“.
-2. Die Bestätigung gilt nicht für andere Benutzer in derselben Browser-Sitzung (nach Impersonate-Ende, Benutzerwechsel): `passkey_bestaetigt_fuer` ≠ aktuelle Benutzer-ID → ungültig.
-3. Zwei Registrierungen innerhalb der Frist sind beide erlaubt (Bestätigung wird beim Hinzufügen nicht verbraucht).
-
-## Nicht-Ziele
-- Keine Bestätigung für Passkey-Löschen, Passwort ändern (hat sie schon) oder Social-Trennen.
-- Keine Änderung an Anmelde-Routen, an `passwort_login` oder an Migrationen.
-- Kein „Passwort setzen“ für OIDC-Benutzer.
-
-## Entscheidungsspielraum
-- Namen der Klassen, Aufbau der Use-Cases (`PasskeyBestaetigen`, `PasskeyBestaetigungVorbereiten`, Sitzungs-Port), Middleware `VerlangtPasskeyBestaetigung` frei; Schichtung wie in `passkey-login` (Application/Infrastructure, Arch-Test `PasskeySchichtungTest`). Keine neuen Pakete.
-- Fristwert Standard 10 Minuten (Vorschlag aus dem Task).
-- Release: Minor 4.4.0 (neues Verhalten) vergibt der Moderator beim Merge.
-
-## Rückbau
-Rückbau: entfällt (keine Übergangslösung)
+## Offene Punkte
