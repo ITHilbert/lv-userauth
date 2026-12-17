@@ -141,11 +141,15 @@ table.userauth-tabelle {
 /* ------------------------------------------------------------------ DataTables-Optik (datatables-optik, #2369) */
 /* Gilt für DataTables 2 (.dt-*) und 1 (.dataTables_*); nur --ith-* Tokens, "Canvas" statt Weiß (keine Hex-Farben) */
 
-/* Kopfzeile der Liste: Neu-Button rechts */
-.userauth-listenkopf {
-    display: flex;
+/* Aktionsspalte: Neu-Button im Kopf und Zeilen-Buttons bündig am rechten Tabellenrand (#4192) */
+.data-table th.userauth-aktionen,
+.data-table td.userauth-aktionen {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.data-table th.userauth-aktionen .dt-column-header {
     justify-content: flex-end;
-    margin-bottom: 1rem;
 }
 
 .dt-container,

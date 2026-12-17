@@ -6,12 +6,13 @@ namespace ITHilbert\UserAuth\Tests\Feature;
 
 use DOMElement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use ITHilbert\UserAuth\Tests\Support\VerwaltungSeitenHilfe;
 use ITHilbert\UserAuth\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Optik der DataTables in der Verwaltung (datatables-optik, #2369): Layout-Option, Neu-Button im Listenkopf,
+ * Optik der DataTables in der Verwaltung (datatables-optik, #2369): Layout-Option, Neu-Button in der Aktions-Kopfzelle (#4192),
  * Zahlenspalte, CSS ohne Hex-Farben, unveränderte Grundoptionen. Das Inline-Skript der Seite läuft in Node
  * gegen einen DataTable-Stand mit wählbarer Version.
  */
@@ -133,33 +134,61 @@ final class DatatablesOptikTest extends TestCase
 
     // ------------------------------------------------------------------ AK2
 
-    // AK2
+    // AK2 (#4192)
     #[DataProvider('listen')]
-    public function test_ak2_neu_button_steht_im_listenkopf_vor_der_tabelle_und_nicht_im_thead(string $seite): void
-    {
-        $xp = $this->verwaltungDom($this->verwaltungSeite($seite));
-        $pfad = route(self::CREATE_ROUTEN[$seite], [], false);
-
-        $kopf = $xp->query('//*[contains(concat(" ", normalize-space(@class), " "), " userauth-listenkopf ")]');
-        $this->assertCount(1, $kopf, 'genau ein .userauth-listenkopf');
-        $this->assertCount(1, $xp->query('.//a[contains(@href, "'.$pfad.'")]', $kopf->item(0)), 'Neu-Button im Listenkopf');
-        $this->assertCount(1, $xp->query('//table[contains(@class, "data-table")]/preceding::*[contains(@class, "userauth-listenkopf")]'), 'Listenkopf steht vor der Tabelle');
-        $this->assertCount(0, $xp->query('//table//thead//a[contains(@href, "'.$pfad.'")]'), 'kein Neu-Button im thead');
-    }
-
-    // AK2
-    #[DataProvider('listen')]
-    public function test_ak2_thead_hat_eine_kopfzelle_je_spalte_und_die_aktionszelle_ohne_button(string $seite): void
+    public function test_ak2_neu_button_steht_rechtsbuendig_in_der_letzten_kopfzelle_und_nicht_vor_der_tabelle(string $seite): void
     {
         $spalten = $this->optionen($seite, '2.1.8')['columns'];
         $xp = $this->verwaltungDom($this->verwaltungSeite($seite));
+        $pfad = route(self::CREATE_ROUTEN[$seite], [], false);
 
         $zellen = $xp->query('//table[contains(@class, "data-table")]/thead//th');
         $this->assertSame(count($spalten), $zellen->length, 'eine Kopfzelle je Spalte');
         $letzte = $zellen->item($zellen->length - 1);
         $this->assertInstanceOf(DOMElement::class, $letzte);
         $this->assertSame('action', $spalten[count($spalten) - 1]['data']);
-        $this->assertCount(0, $xp->query('.//a|.//button|.//form', $letzte), 'Aktionszelle ohne Button');
+        $this->assertCount(1, $xp->query('.//a[contains(@href, "'.$pfad.'")]', $letzte), 'Neu-Button in der Aktions-Kopfzelle');
+        $this->assertStringContainsString('userauth-aktionen', $letzte->getAttribute('class'), 'Kopfzelle trägt userauth-aktionen (rechtsbündig)');
+        $this->assertCount(1, $xp->query('//a[contains(@href, "'.$pfad.'")]'), 'genau ein Neu-Button auf der Seite');
+        $this->assertCount(0, $xp->query('//table[contains(@class, "data-table")]/preceding::a[contains(@href, "'.$pfad.'")]'), 'kein Neu-Button vor der Tabelle');
+        $this->assertCount(0, $xp->query('//*[contains(concat(" ", normalize-space(@class), " "), " userauth-listenkopf ")]'), 'kein .userauth-listenkopf mehr');
+    }
+
+    // AK2 (#4192): ohne Recht zum Anlegen bleibt die Kopfzelle leer
+    public function test_ak2_ohne_recht_zum_anlegen_ist_die_aktions_kopfzelle_leer(): void
+    {
+        $lesen = DB::table('permissions')->where('permission', 'user_read')->value('id');
+        DB::table('role_permission')->insert(['role_id' => 4, 'permission_id' => $lesen]);
+
+        $html = $this->actingAs($this->ziel)->get(route('user'))->assertOk()->getContent();
+        $xp = $this->verwaltungDom($html);
+        $zellen = $xp->query('//table[contains(@class, "data-table")]/thead//th');
+        $letzte = $zellen->item($zellen->length - 1);
+        $this->assertInstanceOf(DOMElement::class, $letzte);
+        $this->assertSame('', trim($letzte->textContent), 'Kopfzelle ohne Text');
+        $this->assertCount(0, $xp->query('.//a|.//button|.//form', $letzte), 'Kopfzelle ohne Button');
+        $this->assertCount(0, $xp->query('//a[contains(@href, "'.route('user.create', [], false).'")]'), 'kein Neu-Button auf der Seite');
+    }
+
+    // AK2a (#4192)
+    #[DataProvider('listen')]
+    public function test_ak2a_aktionsspalte_hat_klasse_userauth_aktionen(string $seite): void
+    {
+        $spalten = $this->optionen($seite, '2.1.8')['columns'];
+        $letzte = $spalten[count($spalten) - 1];
+
+        $this->assertSame('action', $letzte['data']);
+        $this->assertSame('userauth-aktionen', $letzte['className'] ?? null);
+    }
+
+    // AK2a (#4192)
+    #[DataProvider('cssDateien')]
+    public function test_ak2a_css_richtet_die_aktionsspalte_rechtsbuendig_aus(string $datei): void
+    {
+        $regeln = $this->regelnMit($datei, '/userauth-aktionen/');
+        $this->assertNotSame([], $regeln, 'Regel für .userauth-aktionen');
+        $rechts = array_filter($regeln, fn (array $r): bool => preg_match('/text-align:\s*right|justify-content:\s*(flex-)?end/', $r['body']) === 1);
+        $this->assertNotSame([], $rechts, 'rechtsbündig (text-align: right bzw. justify-content: end)');
     }
 
     // ------------------------------------------------------------------ AK3
@@ -183,7 +212,7 @@ final class DatatablesOptikTest extends TestCase
     #[DataProvider('cssDateien')]
     public function test_ak4_css_hat_regeln_fuer_hover_steuerleiste_paginierung_und_zahlenspalte(string $datei): void
     {
-        $this->assertNotSame([], $this->regelnMit($datei, '/userauth-listenkopf/'), 'Steuerleiste .userauth-listenkopf');
+        $this->assertNotSame([], $this->regelnMit($datei, '/userauth-aktionen/'), 'Aktionsspalte .userauth-aktionen');
         $this->assertNotSame([], $this->regelnMit($datei, '/userauth-zahl/'), '.userauth-zahl');
         $this->assertNotSame([], $this->regelnMit($datei, '/(dt-search|dataTables_filter)/'), 'Suchfeld');
         $this->assertNotSame([], $this->regelnMit($datei, '/(dt-length|dataTables_length)/'), 'Anzahl-Auswahl');
@@ -195,11 +224,11 @@ final class DatatablesOptikTest extends TestCase
     #[DataProvider('cssDateien')]
     public function test_ak4_neue_regeln_enthalten_keine_hex_farbwerte(string $datei): void
     {
-        $regeln = $this->regelnMit($datei, '/(dt-|dataTables|userauth-listenkopf|userauth-zahl)/');
+        $regeln = $this->regelnMit($datei, '/(dt-|dataTables|userauth-aktionen|userauth-zahl)/');
 
         // Gegenprobe: die Auswahl greift (es gibt neue Regeln), die Hex-Erkennung schlägt bei einem Beispiel an
         $this->assertNotSame([], $regeln, 'Regeln mit dt-/dataTables-Selektoren vorhanden');
-        $this->assertNotSame([], $this->regelnMit($datei, '/(userauth-listenkopf|userauth-zahl)/'), 'neue Regeln für Listenkopf und Zahlenspalte vorhanden');
+        $this->assertNotSame([], $this->regelnMit($datei, '/(userauth-aktionen|userauth-zahl)/'), 'neue Regeln für Aktions- und Zahlenspalte vorhanden');
         $this->assertSame(1, preg_match('/#[0-9a-fA-F]{3,8}\b/', 'color:#1a2b3c'));
 
         foreach ($regeln as $regel) {
