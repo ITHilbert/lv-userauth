@@ -11,12 +11,6 @@
         <x-kit::card-body>
             @include('include.message')
 
-            <div class="userauth-listenkopf">
-                @hasPermission('user_create')
-                    <x-kit::button-create :route="route('user.create')">@lang('userauth::button.addUser')</x-kit::button-create>
-                @endhasPermission()
-            </div>
-
             <table class="userauth-tabelle data-table">
                 <thead>
                 <tr>
@@ -24,7 +18,11 @@
                     <th>@lang('userauth::user.name')</th>
                     <th>@lang('userauth::user.email')</th>
                     <th>@lang('userauth::user.role')</th>
-                    <th></th>
+                    <th class="userauth-aktionen">
+                        @hasPermission('user_create')
+                            <x-kit::button-create :route="route('user.create')">@lang('userauth::button.addUser')</x-kit::button-create>
+                        @endhasPermission()
+                    </th>
                 </tr>
                 </thead>
                 <tbody>
@@ -61,7 +59,7 @@
                 { data: 'name', name: 'name' },
                 { data: 'email', name: 'email' },
                 { data: 'RoleName', name: 'RoleName' },
-                { data: 'action', name: 'action', orderable: false, searchable: false },
+                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'userauth-aktionen' },
             ],
         });
     }

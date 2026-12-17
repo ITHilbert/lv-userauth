@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.0 – 2026-12-17
+
+### Geändert
+- Verwaltungslisten Benutzer, Rollen, Rechte: Der Neu-Button (`kit::button-create`, nur mit Recht zum Anlegen) steht jetzt rechtsbündig in der Kopfzelle der Aktionsspalte statt über der Tabelle; ohne Recht bleibt die Kopfzelle leer. Die Aktionsspalte trägt `className: 'userauth-aktionen'`, Kopf und Zeilen-Buttons stehen bündig am rechten Tabellenrand. Die Klasse `.userauth-listenkopf` entfällt; wer sie in eigenen Views überschrieben hat, stellt auf `th.userauth-aktionen` um. Kompilierte `userauth-verwaltung.css` neu gebaut (#4192).
+
 ## 5.0.0 – 2026-12-14
 
 ### Geändert
