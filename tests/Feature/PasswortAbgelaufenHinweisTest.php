@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace ITHilbert\UserAuth\Tests\Feature;
 
+use Closure;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -87,6 +90,45 @@ final class PasswortAbgelaufenHinweisTest extends TestCase
         $this->app['translator']->addLines(['password.abgelaufen' => 'Eigener Text der Anwendung'], 'de', 'userauth');
 
         $this->assertSame('Eigener Text der Anwendung', $this->hinweisNachUmleitung());
+    }
+
+    // AK7
+    public function test_seite_zeigt_den_hinweis_in_der_sprache_die_eine_angehaengte_middleware_setzt(): void
+    {
+        View::addLocation(self::FIXTURES.'views');
+        $this->app->setLocale('de');
+        $sprache = new class
+        {
+            public function handle(Request $request, Closure $next): mixed
+            {
+                app()->setLocale((string) session('sprache', 'de'));
+
+                return $next($request);
+            }
+        };
+        $this->app->instance('test.sprache', $sprache);
+        $this->app->make(Kernel::class)->appendMiddlewareToGroup('web', 'test.sprache');
+        $this->withSession(['sprache' => 'en']);
+
+        $this->hinweisNachUmleitung();
+        // Der nächste Aufruf beginnt wie eine neue Anfrage in der Standardsprache
+        $this->app->setLocale('de');
+
+        $this->assertSame(1, $this->anzahlAufDerSeite('Your password has expired. For security reasons, please set a new one.'));
+        $this->app->setLocale('de');
+        $this->assertSame(0, $this->anzahlAufDerSeite('Your password has expired.'), 'beim zweiten Laden verbraucht');
+    }
+
+    // AK8
+    public function test_einleitung_der_seite_kommt_aus_der_sprachdatei(): void
+    {
+        View::addLocation(self::FIXTURES.'views');
+        $this->actingAs($this->abgelaufenerNutzer());
+
+        $this->app->setLocale('de');
+        $this->get(route('password.edit'))->assertOk()->assertSee('Hier können Sie Ihr Passwort ändern.');
+        $this->app->setLocale('en');
+        $this->get(route('password.edit'))->assertOk()->assertSee('You can change your password here.');
     }
 
     private function hinweisNachUmleitung(): mixed

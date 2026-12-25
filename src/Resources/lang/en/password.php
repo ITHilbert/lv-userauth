@@ -16,6 +16,7 @@ return [
 
     // Views Header
     'header_change' => 'change password',
+    'header_change_text' => 'You can change your password here.',
     'header_pw_forgotten' => 'forgotten password',
 
     'id' => 'ID',

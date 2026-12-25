@@ -4,6 +4,7 @@
 
 ### Behoben
 - Der Hinweis auf das abgelaufene Passwort stand fest auf Deutsch und in Du-Form im Code. Er kommt jetzt aus `userauth::password.abgelaufen` (Deutsch in Sie-Form, Englisch) und lässt sich über die Sprachdateien der Anwendung ersetzen (#5186).
+- Der Einleitungssatz auf „Passwort ändern“ kommt ebenso aus der Sprachdatei (`header_change_text`), Deutsch in Sie-Form (#5186).
 
 ## 5.1.1 – 2026-12-25
 
