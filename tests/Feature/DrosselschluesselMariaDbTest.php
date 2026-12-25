@@ -64,7 +64,7 @@ final class DrosselschluesselMariaDbTest extends TestCase
     {
         $this->modus($modus);
         $feld = self::kennungsFeld($modus);
-        $lang = str_repeat('k', 300).'@example.test';
+        $lang = str_repeat('k', 242).'@example.test'; // 255 Zeichen
 
         $kurzeAntworten = $this->versuche(6, 'unbekannt@example.test', $feld);
         $langeAntworten = $this->versuche(6, $lang, $feld);
@@ -78,7 +78,7 @@ final class DrosselschluesselMariaDbTest extends TestCase
     // AK2, Randfall 5
     public function test_ak2_lange_kennungen_werden_in_mariadb_getrennt_gezaehlt(): void
     {
-        $rumpf = str_repeat('k', 300);
+        $rumpf = str_repeat('k', 254);
         $this->versuche(5, $rumpf.'a');
 
         $this->assertTrue($this->gesperrt($rumpf.'a'));

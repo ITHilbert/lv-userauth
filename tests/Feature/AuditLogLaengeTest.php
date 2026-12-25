@@ -166,18 +166,18 @@ final class AuditLogLaengeTest extends TestCase
     }
 
     #[DataProvider('modi')]
-    public function test_ak3_zu_lange_kennung_ergibt_die_uebliche_meldung_und_den_eintrag(string $modus): void
+    public function test_ak9_zu_lange_kennung_lehnt_die_validierung_ohne_eintrag_ab(string $modus): void
     {
+        // drossel-konto AK9 (#5220): abgelehnt, bevor die Anmeldung beginnt – kein Fehlversuch im Audit-Log
         $this->modus($modus);
         $feld = self::kennungsFeld($modus);
-        $kennung = str_repeat('k', 300).'@example.test';
 
-        $kurz = $this->scheitern($feld, 'unbekannt@example.test', 'Kurz/1.0');
+        $this->scheitern($feld, str_repeat('k', 255), 'Kurz/1.0');
+        $this->assertSame(str_repeat('k', 255), $this->eintrag('failed')->email);
         UserAuthAuditLog::query()->delete();
-        $lang = $this->scheitern($feld, $kennung, 'Kurz/1.0');
 
-        $this->assertSame($kurz, $lang);
-        $this->assertSame(substr($kennung, 0, 255), $this->eintrag('failed')->email);
+        $this->scheitern($feld, str_repeat('k', 256), 'Kurz/1.0');
+        $this->assertSame(0, UserAuthAuditLog::query()->count());
     }
 
     // ------------------------------------------------------------ Randfälle

@@ -14,7 +14,8 @@ use ITHilbert\UserAuth\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Verwaltungsseite der eigenen Passkeys und Löschen (AK8, AK11).
+ * Verwaltungsseite der eigenen Passkeys und Löschen (AK8, AK11); Formular „Passkey hinzufügen“
+ * ohne JavaScript (AK14, passkey-bestaetigung).
  *
  * Vorgaben an die Seite: je Passkey ein Element `data-testid="passkey-zeile"` mit Name, angelegt am und zuletzt
  * benutzt; der Bereich „Passkey hinzufügen“ trägt `data-testid="passkey-hinzufuegen"` und enthält `input[name=name]`;
@@ -101,6 +102,34 @@ final class PasskeyVerwaltungTest extends TestCase
         $this->assertStringContainsString('2031', $laptopZeile);
         $this->assertStringNotContainsString('2032', $laptopZeile, 'Ein nie benutzter Passkey zeigt ein Nutzungsdatum.');
         $this->assertSame(1, $seite->query('//*[@data-testid="passkey-hinzufuegen"]//input[@name="name"]')->length);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function themes(): array
+    {
+        return ['tailwind' => ['tailwind'], 'bootstrap' => ['bootstrap']];
+    }
+
+    // AK14 (#5221): Ohne JavaScript darf das Formular nicht per GET an die eigene URL gehen
+    #[DataProvider('themes')]
+    public function test_ak14_formular_hinzufuegen_hat_token_und_geht_per_post_an_die_registrierung(string $theme): void
+    {
+        config()->set('userauth.theme', $theme);
+        config()->set('laravelkit.theme', $theme);
+        [$nutzer] = $this->nutzerMitPasskey(['email' => 'ich@firma.de'], 'Mein Handy');
+        $this->actingAs($nutzer);
+
+        $seite = $this->seite();
+        $formulare = $seite->query('//form[@data-passkey-registrieren]');
+        $this->assertSame(1, $formulare->length);
+        $formular = $formulare->item(0);
+
+        $this->assertSame('POST', strtoupper((string) $seite->evaluate('string(@method)', $formular)));
+        $this->assertSame(route('userauth.passkey.register'), $seite->evaluate('string(@action)', $formular));
+        $token = $seite->query('.//input[@name="_token"]', $formular);
+        $this->assertSame(1, $token->length, 'Das Formular enthält kein Feld _token.');
+        $this->assertNotSame('', (string) session()->token());
+        $this->assertSame(session()->token(), $seite->evaluate('string(@value)', $token->item(0)));
     }
 
     // AK11

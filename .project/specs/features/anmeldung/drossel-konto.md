@@ -24,6 +24,6 @@ Die Login-Drosselung (`ThrottlesLogins`, 5 Fehlversuche je Minute) lässt sich n
 - **AK6** Gegeben `POST /login` mit ungültigem UTF-8 in der Kennung gegen MariaDB, dann bricht die Anfrage nicht mit 500 ab (Validierungsfehler oder Fehlversuch).
 - **AK7** Gegeben `anmeldung_per = email`, kein Unique-Index auf `users.email` und zwei Konten mit derselben E-Mail, wenn von einer IP 5 falsche Anmeldungen mit Varianten dieser E-Mail kommen, die die Datenbank derselben E-Mail zuordnet (U+200B angehängt/eingeschoben, Akzent, Vollbreite), dann ist der 6. Versuch – auch mit der normalen Schreibweise und richtigem Passwort des Kontos, das die Anmeldung wählt – gesperrt (Fehler `auth.throttle`), Nachweis gegen MariaDB (#2768).
 - **AK8** Gegeben der Cache-Store `database` und eine gescheiterte Anmeldung (bekannte oder unbekannte Kennung, alle drei Modi), dann steht in der Cache-Tabelle weder in `key` noch in `value` die Kennung oder die IP im Klartext (#5220).
-- **AK9** Gegeben eine Kennung mit mehr als 255 Zeichen (alle drei Modi), wenn sie an `POST /login` geht, dann kommt ein Validierungsfehler am Feld der Kennung, ohne Suche in `users` und ohne Eintrag im Cache; genau 255 Zeichen werden normal verarbeitet und gezählt (#5220).
+- **AK9** Gegeben eine Kennung mit mehr als 255 Zeichen (alle drei Modi), wenn sie an `POST /login` geht, dann kommt ein Validierungsfehler am Feld der Kennung, ohne Suche in `users`, ohne Eintrag im Cache und ohne Fehlversuch im Audit-Log; genau 255 Zeichen werden normal verarbeitet und gezählt (#5220).
 
 ## Offene Punkte
