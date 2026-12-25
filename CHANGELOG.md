@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.3 – 2026-12-25
+
+### Behoben
+- „Benutzer bearbeiten“ leerte Profilfelder, die das Formular ausblendet (`userauth.user.*` auf `false`, z. B. Land, USt-IdNr., Adresse), und setzte Anrede und Signatur auf 1. Fehlt ein Feld in der Anfrage, bleibt der gespeicherte Wert jetzt erhalten; leer mitgeschickte Felder werden weiter geleert. Ebenso nutzt der Anzeigename (`userauth.name`) für fehlende Felder den gespeicherten Wert. Anlegen bleibt unverändert (#5195).
+
 ## 5.1.2 – 2026-12-25
 
 ### Behoben

@@ -620,7 +620,7 @@ Diese Punkte gelten für Hosts, die den aktuellen Stand des Pakets nutzen. Eine 
 
 **Stundensatz und Geburtstag**
 3. Ein leer gesendetes `hourly_rate` speichert `0`, ein leer gesendetes `birthday` speichert `null`. Gilt für Anlegen (`user.store`) und Bearbeiten (`user.update`).
-4. Ist das Feld per Config ausgeschaltet (`userauth.user.hourly_rate` bzw. `userauth.user.birthday`, Default `false`), sendet das Formular es nicht. Beim Bearbeiten bleibt dann der gespeicherte Wert erhalten. Beim Anlegen gilt `0` bzw. `null`.
+4. Ist das Feld per Config ausgeschaltet (`userauth.user.hourly_rate` bzw. `userauth.user.birthday`, Default `false`), sendet das Formular es nicht. Beim Bearbeiten bleibt dann der gespeicherte Wert erhalten. Beim Anlegen gilt `0` bzw. `null`. Seit 5.1.3 gilt das für alle Profilfelder unter `userauth.user.*` (Vorgabe beim Anlegen: leer, Anrede und Signatur `1`).
 
 **Validierung**
 5. `hourly_rate` muss eine Zahl ≥ 0 sein, `birthday` das Format `Y-m-d` haben. Sonst gibt es einen Validierungsfehler für das Feld, und der Benutzer wird nicht gespeichert. Der Host muss die Fehler anzeigen (siehe [Verwaltungsseiten](#verwaltungsseiten-benutzer-rollen-rechte-passwort-benutzerbild)).
