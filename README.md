@@ -194,7 +194,7 @@ Dies kompiliert `resources-src/userauth.css` zu `src/Resources/assets/css/userau
 Nach der Paket-Installation können die Details auch in der veröffentlichten Config-Datei unter `config/userauth.php` angepasst werden:
 
 #### Password Policy / Ablauf
-Zwingender Wechsel von Passwörtern bei Bedarf aktivieren. Verhindert auch, dass die X letzten Passwörter einfach wiederverwendet werden. Die Passwort-Historie wird nur geführt, solange `enabled` aktiv ist; das gilt auch beim Zurücksetzen per Reset-Link. Der Ablauf (`require_change_every_days`) greift erst nach der Zwei-Faktor-Anmeldung.
+Zwingender Wechsel von Passwörtern bei Bedarf aktivieren. Verhindert auch, dass die X letzten Passwörter einfach wiederverwendet werden. Die Passwort-Historie wird nur geführt, solange `enabled` aktiv ist; das gilt auch beim Zurücksetzen per Reset-Link. Der Ablauf (`require_change_every_days`) greift erst nach der Zwei-Faktor-Anmeldung. Den Hinweis nach der Umleitung liefert `userauth::password.abgelaufen`; eigener Text über die Sprachdateien der Anwendung.
 ```php
     'password_policy' => [
         'enabled' => env('USERAUTH_PASSWORD_POLICY_ENABLED', false),

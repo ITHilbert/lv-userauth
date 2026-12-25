@@ -39,7 +39,7 @@ final class EnforcePasswordPolicy
 
             if ($lastChanged->diffInDays(now()) >= $daysLimit) {
                 // Passwort ist abgelaufen - User zwingen
-                session()->flash('warning', 'Dein Passwort ist abgelaufen und muss aus Sicherheitsgründen neu gesetzt werden.');
+                session()->flash('warning', __('userauth::password.abgelaufen'));
 
                 return redirect()->route('password.edit');
             }

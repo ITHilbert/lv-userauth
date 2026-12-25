@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.2 – 2026-12-25
+
+### Behoben
+- Der Hinweis auf das abgelaufene Passwort stand fest auf Deutsch und in Du-Form im Code. Er kommt jetzt aus `userauth::password.abgelaufen` (Deutsch in Sie-Form, Englisch) und lässt sich über die Sprachdateien der Anwendung ersetzen (#5186).
+
 ## 5.1.1 – 2026-12-25
 
 ### Behoben

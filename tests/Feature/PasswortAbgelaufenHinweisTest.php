@@ -13,7 +13,7 @@ use ITHilbert\UserAuth\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Hinweis nach der Umleitung wegen abgelaufenem Passwort (Spec anmeldung/vorpruefungen, #5171).
+ * Hinweis nach der Umleitung wegen abgelaufenem Passwort (Spec anmeldung/vorpruefungen, #5171, #5186).
  */
 final class PasswortAbgelaufenHinweisTest extends TestCase
 {
@@ -58,6 +58,45 @@ final class PasswortAbgelaufenHinweisTest extends TestCase
         // erneut geladen: der Flash ist verbraucht, `warning` steht nicht mehr in der Sitzung
         $this->assertNull(session('warning'));
         $this->assertSame(0, $this->anzahlAufDerSeite($hinweis), 'ohne warning kein Hinweis');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function hinweisJeSprache(): array
+    {
+        return [
+            'Deutsch in Sie-Form' => ['de', 'Ihr Passwort ist abgelaufen. Bitte vergeben Sie aus Sicherheitsgründen ein neues.'],
+            'Englisch' => ['en', 'Your password has expired. For security reasons, please set a new one.'],
+        ];
+    }
+
+    // AK7
+    #[DataProvider('hinweisJeSprache')]
+    public function test_hinweis_kommt_in_der_sprache_der_anwendung(string $sprache, string $erwartet): void
+    {
+        $this->app->setLocale($sprache);
+
+        $this->assertSame($erwartet, $this->hinweisNachUmleitung());
+    }
+
+    // AK7
+    public function test_anwendung_ersetzt_den_hinweis_ueber_ihre_sprachdatei(): void
+    {
+        $this->app->setLocale('de');
+        $this->app['translator']->addLines(['password.abgelaufen' => 'Eigener Text der Anwendung'], 'de', 'userauth');
+
+        $this->assertSame('Eigener Text der Anwendung', $this->hinweisNachUmleitung());
+    }
+
+    private function hinweisNachUmleitung(): mixed
+    {
+        config(['userauth.password_policy.enabled' => true, 'userauth.password_policy.require_change_every_days' => 90]);
+        Route::middleware(['web', 'auth'])->get('/seite', fn () => 'SEITE');
+        $this->actingAs($this->abgelaufenerNutzer());
+        $this->get('/seite')->assertRedirect(route('password.edit'));
+
+        return session('warning');
     }
 
     private function anzahlAufDerSeite(string $hinweis): int
