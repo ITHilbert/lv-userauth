@@ -171,7 +171,7 @@ final class VorpruefungenNebenSanctumTest extends TestCase
         $this->pruefeJeGenauEinmal();
     }
 
-    // AK2 (angenaehert: Routen-Cache im Prozess nachgestellt; Cache-Dateien und Config-Cache mit public/index.php fehlen)
+    // AK2 (angenähert: Routen-Cache im Prozess nachgestellt; echte Cache-Dateien: VorpruefungenMitCacheDateienTest)
     /**
      * @param  list<class-string>  $vorher
      * @param  list<class-string>  $nachher
