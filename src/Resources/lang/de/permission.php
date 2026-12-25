@@ -34,6 +34,9 @@ return [
     'group_display' => 'Rechtname',
     'ck-permission-group' => 'Rechtgroupe anlegen',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Wollen Sie wirklich dieses Recht löschen?',
+
     // Meldungen
     'NameVergeben' => 'Dieser interne Name ist bereits vergeben oder kommt mehrfach vor.',
     'NameLeer' => 'Der interne Name darf nicht leer sein.',

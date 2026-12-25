@@ -32,7 +32,7 @@
 
     @include('userauth::partials.loeschen', [
         'titel' => 'Rolle löschen',
-        'body' => 'Wollen Sie wirklich diese Rolle löschen?',
+        'body' => __('userauth::role.delete_frage'),
         'route' => route('role.delete', 0),
     ])
 @stop

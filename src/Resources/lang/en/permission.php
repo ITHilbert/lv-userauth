@@ -34,6 +34,9 @@ return [
     'group_display' => 'group display',
     'ck-permission-group' => 'new permission group',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Do you really want to delete this permission?',
+
     // Meldungen
     'NameVergeben' => 'This internal name is already taken or used more than once.',
     'NameLeer' => 'The internal name must not be empty.',

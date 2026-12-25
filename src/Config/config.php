@@ -62,6 +62,10 @@ return [
     // add_benutzername_to_users_table; gemeinsame E-Mails zusätzlich den Rückbau des Unique-Index (README).
     'anmeldung_per' => env('USERAUTH_ANMELDUNG_PER', 'email'),
 
+    // Ansprache in den deutschen Texten (Seiten, Meldungen, Mails): 'sie' (Default) oder 'du'. Groß-/Kleinschreibung
+    // und Randleerzeichen zählen nicht, jeder andere Wert wirkt wie 'sie'. Hat nichts mit 'anrede' (Frau/Herr) zu tun.
+    'ansprache' => env('USERAUTH_ANSPRACHE', 'sie'),
+
     // Passwort-Regeln für neue Passwörter (Ändern, Zurücksetzen, Admin, Registrierung).
     // min_laenge: Mindestlänge in Zeichen (Standard 8); ungültige Werte (nicht ganzzahlig, kleiner 1, leer) wirken wie 8.
     // haeufige_ablehnen: true = Passwörter aus der mitgelieferten Liste häufiger Passwörter werden abgelehnt

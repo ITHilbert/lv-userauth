@@ -30,6 +30,7 @@ return [
     'fehlgeschlagen_beides' => 'These credentials are incorrect. If your e-mail address is shared by several accounts, please use your username.',
     'pwforgotten' => 'forgotten password',
 
+    'untertitel' => 'Sign in with your account',
     'seite_titel' => 'Sign-in',
     'seite_text' => 'Access your account securely and easily.',
     'merkmal_schnell' => 'Fast',

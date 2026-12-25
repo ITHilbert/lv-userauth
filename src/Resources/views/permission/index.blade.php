@@ -32,7 +32,7 @@
 
     @include('userauth::partials.loeschen', [
         'titel' => 'Recht löschen',
-        'body' => 'Wollen Sie wirklich dieses Recht löschen?',
+        'body' => __('userauth::permission.delete_frage'),
         'route' => route('permission.delete', 0),
     ])
 @stop

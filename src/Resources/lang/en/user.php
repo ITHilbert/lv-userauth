@@ -55,6 +55,9 @@ return [
     'comment' => 'comment',
     'image' => 'image',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Do you really want to delete this user?',
+
     // Meldungen
     'MsgAddSuccess' => 'The user has been created.',
     'MsgEditSuccess' => 'The user has been updated.',

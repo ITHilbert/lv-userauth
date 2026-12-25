@@ -14,7 +14,7 @@
         @php($kennungFeld ??= 'email')
         <p class="text-sm text-gray-500 text-center mb-8">
             @if ($kennungFeld === 'email')
-                Geben Sie Ihre E-Mail-Adresse ein — wir senden Ihnen einen Reset-Link.
+                {{ __('userauth::password.forgotten_text_email') }}
             @else
                 {{ __($kennungFeld === 'login' ? 'userauth::password.forgotten_text_beides' : 'userauth::password.forgotten_text_benutzername') }}
             @endif

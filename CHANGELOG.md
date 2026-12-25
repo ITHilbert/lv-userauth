@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.2.0 – 2026-12-25
+
+### Neu
+- Einstellung `userauth.ansprache` (`USERAUTH_ANSPRACHE`): Mit `du` stehen alle deutschen Texte auf Seiten, in Meldungen und Mails in der Du-Form. Standard bleibt `sie`. Eigene Texte der Anwendung unter `lang/vendor/userauth/de/` gelten weiter, in beiden Ansprachen (#5356).
+
+### Geändert
+- Sechs bisher fest eingebaute deutsche Sätze (Anmeldung, Passwort vergessen, Passwort neu setzen, Löschfragen für Benutzer, Rolle, Recht) kommen jetzt aus den Sprachdateien. Deutsch bleibt der Wortlaut gleich, bei englischer Sprache erscheinen sie jetzt auf Englisch (#5356).
+- Die Meldung `auth.throttle` stand als einzige in Du-Form und ist jetzt neutral formuliert: „Bitte in :seconds Sekunden erneut versuchen.“ (#5356).
+
 ## 5.1.5 – 2026-12-25
 
 ### Behoben

@@ -76,6 +76,9 @@ USERAUTH_RECHTE_FORMULAR=
 # Theme der Auth-Views (Login, Passwort-Reset): 'tailwind' (Default) oder 'bootstrap'
 # Nur in ÄLTEREN Bootstrap-/Phoenix-Projekten setzen:
 USERAUTH_THEME=bootstrap
+
+# Ansprache in den deutschen Texten: sie (Default) | du (siehe Abschnitt „Ansprache: Sie oder Du“)
+USERAUTH_ANSPRACHE=sie
 ```
 
 ### Admin-Konto per Seeder
@@ -192,6 +195,19 @@ Dies kompiliert `resources-src/userauth.css` zu `src/Resources/assets/css/userau
 
 ### Config-Optionen
 Nach der Paket-Installation können die Details auch in der veröffentlichten Config-Datei unter `config/userauth.php` angepasst werden:
+
+#### Ansprache: Sie oder Du
+`ansprache` legt fest, ob die deutschen Texte (Seiten, Meldungen, Mails) siezen oder duzen. Standard `sie`; jeder andere Wert als `du` wirkt wie `sie`. Englische Texte sind nicht betroffen, `anrede` (Frau/Herr) hat damit nichts zu tun. Beispiel für die `.env`:
+```dotenv
+USERAUTH_ANSPRACHE=du
+```
+```php
+    'ansprache' => env('USERAUTH_ANSPRACHE', 'sie'),
+```
+- Texte der Anwendung unter `lang/vendor/userauth/de/` (bzw. `resources/lang/vendor/userauth/de/`) gelten in beiden Ansprachen. Wer die Sprachdateien komplett veröffentlicht hat, sieht deshalb auch bei `du` die Sie-Texte seiner Kopie: nur die wirklich geänderten Einträge behalten.
+- Veröffentlichte Views aus Versionen vor 5.2.0 enthalten sechs Sätze fest in Sie-Form (Anmeldung, Passwort vergessen, Passwort neu setzen, Löschfragen): Kopie erneuern oder die Sätze durch `__('userauth::…')` ersetzen.
+- Mit `'view' => 'ressources'` kommen die Texte nicht aus dem Paket, `ansprache` wirkt dort nicht.
+- Für Paket-Entwickler: Neuer deutscher Text mit Anrede → Sie-Form in `src/Resources/lang/de/`, Du-Form in `src/Resources/lang-du/de/`; neue Sprachdatei → auch in `lang-du/de/` und `lang-du/en/` anlegen. `AnspracheTest` schlägt sonst an.
 
 #### Password Policy / Ablauf
 Zwingender Wechsel von Passwörtern bei Bedarf aktivieren. Verhindert auch, dass die X letzten Passwörter einfach wiederverwendet werden. Die Passwort-Historie wird nur geführt, solange `enabled` aktiv ist; das gilt auch beim Zurücksetzen per Reset-Link. Der Ablauf (`require_change_every_days`) greift erst nach der Zwei-Faktor-Anmeldung. Den Hinweis nach der Umleitung liefert `userauth::password.abgelaufen`; eigener Text über die Sprachdateien der Anwendung.

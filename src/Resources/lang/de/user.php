@@ -55,6 +55,9 @@ return [
     'comment' => 'Kommentar',
     'image' => 'Bild',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Wollen Sie wirklich diesen Benutzer löschen?',
+
     // Meldungen
     'MsgAddSuccess' => 'Der Benutzer wurde erfolgreich angelegt.',
     'MsgEditSuccess' => 'Der Benutzer wurde erfolgreich angepasst',
