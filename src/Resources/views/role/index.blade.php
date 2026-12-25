@@ -31,7 +31,7 @@
     </x-kit::card-main>
 
     @include('userauth::partials.loeschen', [
-        'titel' => 'Rolle löschen',
+        'titel' => __('userauth::role.delete_titel'),
         'body' => __('userauth::role.delete_frage'),
         'route' => route('role.delete', 0),
     ])

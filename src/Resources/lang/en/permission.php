@@ -22,6 +22,7 @@ return [
 
     'id' => 'ID',
     'permission' => 'permission',
+    'permission_intern' => 'Internal permission',
     'permission_display' => 'permission display',
     'no-permission' => "You don't have permiccon to access the site.",
 
@@ -29,6 +30,8 @@ return [
     'edit' => 'edit',
     'create' => 'create',
     'delete' => 'delete',
+    'create_tooltip' => 'Create new permission',
+    'delete_tooltip' => 'Delete',
 
     'group_name' => 'group name',
     'group_display' => 'group display',
@@ -36,6 +39,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Do you really want to delete this permission?',
+    'delete_titel' => 'Delete permission',
 
     // Meldungen
     'NameVergeben' => 'This internal name is already taken or used more than once.',

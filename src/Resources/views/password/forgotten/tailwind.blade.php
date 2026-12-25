@@ -1,6 +1,6 @@
 @extends('userauth::layouts.auth')
 
-@section('title', 'Passwort vergessen')
+@section('title', __('userauth::password.header_pw_forgotten'))
 
 @section('brand')
     <div class="mb-8 text-center">
@@ -41,7 +41,7 @@
 
             <div class="mb-6">
                 <label for="{{ $kennungFeld }}" class="block text-sm font-medium text-gray-700 mb-1">
-                    {{ $kennungLabel ?? 'E-Mail-Adresse' }}
+                    {{ $kennungLabel ?? __('userauth::registrierung.email') }}
                 </label>
                 <input
                     type="{{ $kennungTyp ?? 'email' }}"
@@ -63,13 +63,13 @@
                 type="submit"
                 class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-lg px-4 py-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
             >
-                Reset-Link senden
+                {{ __('userauth::password.reset_link_senden') }}
             </button>
         </form>
 
         <div class="mt-6 text-center">
             <a href="{{ route('login') }}" class="text-sm text-indigo-600 hover:text-indigo-800 hover:underline transition-colors">
-                &larr; Zurück zum Login
+                &larr; {{ __('userauth::password.zurueck_zum_login') }}
             </a>
         </div>
     </div>

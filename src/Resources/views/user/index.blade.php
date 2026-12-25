@@ -32,7 +32,7 @@
     </x-kit::card-main>
 
     @include('userauth::partials.loeschen', [
-        'titel' => 'Benutzer löschen',
+        'titel' => __('userauth::user.delete_titel'),
         'body' => __('userauth::user.delete_frage'),
         'route' => route('user.delete', 0),
     ])

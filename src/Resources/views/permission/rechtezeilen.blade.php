@@ -18,10 +18,10 @@
     <thead>
     <tr>
         <th scope="col" class="d-none">ID</th>
-        <th scope="col">Recht</th>
-        <th scope="col">Recht intern</th>
+        <th scope="col">{{ __('userauth::permission.permission') }}</th>
+        <th scope="col">{{ __('userauth::permission.permission_intern') }}</th>
         <th scope="col">
-            <x-kit::button-create type="button" onclick="newPermission()" tooltip="Neues Recht erstellen" />
+            <x-kit::button-create type="button" onclick="newPermission()" :tooltip="__('userauth::permission.create_tooltip')" />
         </th>
     </tr>
     </thead>
@@ -35,7 +35,7 @@
                 <td><x-kit::input-text id="display_{{ $permission->id }}" name="{{ $prefixAnzeige.$permission->id }}" onchange="editIntern('perm-{{ $permission->id }}')" :value="AlteEingabe::text($prefixAnzeige.$permission->id, AlteEingabe::text('permission_display_'.$permission->id, $permission->permission_display))" /></td>
                 <td><x-kit::input-text id="intern_{{ $permission->id }}" name="{{ $prefixIntern.$permission->id }}" :value="AlteEingabe::text($prefixIntern.$permission->id, AlteEingabe::text('permission_'.$permission->id, $permission->permission))" />
                     @error('permission_'.$permission->id)<div class="userauth-fehler">{{ $message }}</div>@enderror</td>
-                <td><x-kit::button-delete onclick="deletePermission('perm-{{ $permission->id }}')" tooltip="Löschen" /></td>
+                <td><x-kit::button-delete onclick="deletePermission('perm-{{ $permission->id }}')" :tooltip="__('userauth::permission.delete_tooltip')" /></td>
             </tr>
         @endforeach
         @foreach ($neueNummern as $n)
@@ -44,14 +44,14 @@
                 <td><x-kit::input-text id="display_new_{{ $n }}" name="permission_display_new_{{ $n }}" onchange="editIntern('new-row-{{ $n }}')" :value="AlteEingabe::text('permission_display_new_'.$n)" /></td>
                 <td><x-kit::input-text id="intern_new_{{ $n }}" name="permission_new_{{ $n }}" :value="AlteEingabe::text('permission_new_'.$n)" />
                     @error('permission_new_'.$n)<div class="userauth-fehler">{{ $message }}</div>@enderror</td>
-                <td><x-kit::button-delete onclick="deletePermission('new-row-{{ $n }}')" tooltip="Löschen" /></td>
+                <td><x-kit::button-delete onclick="deletePermission('new-row-{{ $n }}')" :tooltip="__('userauth::permission.delete_tooltip')" /></td>
             </tr>
         @endforeach
         <tr id="vorlage" class="d-none" nummer="x">
             <td id="new-id" scope="row" class="d-none"></td>
             <td><x-kit::input-text id="vorlage_display" /></td>
             <td><x-kit::input-text id="vorlage_intern" /></td>
-            <td><x-kit::button-delete id="btnVorlage" tooltip="Löschen" /></td>
+            <td><x-kit::button-delete id="btnVorlage" :tooltip="__('userauth::permission.delete_tooltip')" /></td>
         </tr>
     </tbody>
 </table>

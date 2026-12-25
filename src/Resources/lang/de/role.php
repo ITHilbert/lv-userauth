@@ -28,6 +28,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Wollen Sie wirklich diese Rolle löschen?',
+    'delete_titel' => 'Rolle löschen',
 
     // Meldungen
     'MsgAddSuccess' => 'Die Rolle wurde erfolgreich angelegt.',

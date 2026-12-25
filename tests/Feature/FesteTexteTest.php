@@ -28,7 +28,7 @@ class FesteTexteTest extends TestCase
     public static function seiten(): array
     {
         return [
-            'Anmeldung' => ['login', 'tailwind', ['Anmelden' => 'Sign in', 'Passwort' => 'Password']],
+            'Anmeldung' => ['login', 'tailwind', ['Anmelden' => 'Sign in', 'Passwort' => 'Password', 'E-Mail-Adresse' => 'E-mail address']],
             'Passwort vergessen' => ['password.forgotten', 'tailwind', [
                 'Passwort vergessen' => 'forgotten password', 'Reset-Link senden' => 'Send reset link', 'Zurück zum Login' => 'Back to login',
             ]],
@@ -71,7 +71,7 @@ class FesteTexteTest extends TestCase
         foreach (glob($ordner.'lang/de/*.php') ?: [] as $datei) {
             $englisch = require $ordner.'lang/en/'.basename($datei);
             foreach (require $datei as $schluessel => $text) {
-                if (is_string($text) && $text !== ($englisch[$schluessel] ?? null)) {
+                if (is_string($text) && mb_strtolower($text) !== mb_strtolower((string) ($englisch[$schluessel] ?? ''))) {
                     $texte[] = preg_quote($text, '/');
                 }
             }

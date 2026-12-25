@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.2.1 – 2026-12-25
+
+### Behoben
+- Weitere fest eingebaute deutsche Texte (Anmeldung, Passwort vergessen, Passwort neu setzen, Titel der Löschdialoge, Tabelle der Rechte) kommen jetzt aus den Sprachdateien und erscheinen bei englischer Sprache auf Englisch. Der deutsche Wortlaut bleibt gleich; veröffentlichte Views sind nicht betroffen (#5362).
+
 ## 5.2.0 – 2026-12-25
 
 ### Neu
