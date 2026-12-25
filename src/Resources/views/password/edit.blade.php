@@ -19,7 +19,15 @@
         <form method="POST" action="{{ route('password.update') }}" class="p-8">
             @csrf
 
-            @include('include.message')
+            {{-- Je nach Anwendung gibt include.message `warning` selbst aus; nur sonst folgt die eigene Meldung. --}}
+            @php
+                $userauthMeldungen = $__env->make('include.message', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render();
+                $userauthHinweis = session('warning');
+            @endphp
+            {!! $userauthMeldungen !!}
+            @if (is_string($userauthHinweis) && ! str_contains($userauthMeldungen, e($userauthHinweis)))
+                <div class="mb-6 p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm" role="alert">{{ $userauthHinweis }}</div>
+            @endif
 
             <div class="space-y-6">
                 <!-- Group: Aktuelles Passwort -->
