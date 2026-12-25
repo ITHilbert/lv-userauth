@@ -24,7 +24,8 @@ use ITHilbert\UserAuth\Http\Middleware\isDev;
 use ITHilbert\UserAuth\Http\Middleware\TwoFactorMiddleware;
 
 /**
- * Stellung der userauth-Middlewares in der Middleware-Priorität von Router und HTTP-Kernel.
+ * Eintrag der userauth-Middlewares in Router und HTTP-Kernel: Stellung in der Middleware-Priorität und
+ * Vorprüfungen in der Gruppe `web`.
  *
  * Die Rechte-Middlewares laufen vor dem Route-Model-Binding (`SubstituteBindings`), sonst verrät die Antwort
  * (404 statt Ablehnung), welche IDs existieren. Die Vorprüfungen, die userauth in die Gruppe `web` einträgt
@@ -87,12 +88,18 @@ final class MiddlewarePrioritaet
     }
 
     /**
-     * Ordnet die userauth-Einträge in die Priorität des Routers ein und übernimmt das Ergebnis in den Kernel.
+     * Trägt Priorität und Vorprüfungen (Gruppe `web`) in Router und Kernel ein.
      *
-     * Grundlage ist die Router-Liste: Jede Änderung über den Kernel landet auch dort, umgekehrt nicht – Pakete,
+     * Die Vorprüfungen müssen auch im Kernel stehen: Ändert ein anderes Paket später den Kernel (z. B. Sanctum mit
+     * `prependToMiddlewarePriority`), schreibt dieser seine Gruppen auf den Router zurück; nur dort eingetragene
+     * Prüfungen gingen verloren (#5171). Ohne Gruppe `web` im Kernel wird dort nichts eingetragen.
+     *
+     * Grundlage der Priorität ist die Router-Liste: Jede Änderung über den Kernel landet auch dort, umgekehrt nicht – Pakete,
      * die vor userauth booten, tragen sich bei einem vor dem Boot erzeugten Kernel (`public/index.php`) nur am
      * Router ein. Der Kernel schreibt beim Setzen seine Priorität, Gruppen und Aliase auf den Router zurück;
      * die Gruppen und Aliase des Routers (dort von anderen Paketen ergänzt) werden deshalb wiederhergestellt.
+     * Danach kommen die Vorprüfungen an den Router: Entsteht der Kernel erst nach dem Boot, hat sein Konstruktor
+     * die Router-Gruppen schon überschrieben, die gesicherten enthalten sie dann nicht.
      */
     public static function inRouterUndKernel(Router $router, HttpKernel $kernel): void
     {
@@ -101,12 +108,30 @@ final class MiddlewarePrioritaet
 
         $kernel->setMiddlewarePriority(self::einordnen($router->middlewarePriority));
 
+        if (array_key_exists('web', $kernel->getMiddlewareGroups())) {
+            foreach (self::VORPRUEFUNGEN as $middleware) {
+                $kernel->appendMiddlewareToGroup('web', $middleware);
+            }
+        }
+
         foreach ($gruppen as $name => $middlewares) {
             $router->middlewareGroup($name, $middlewares);
         }
 
         foreach ($aliase as $name => $middleware) {
             $router->aliasMiddleware($name, $middleware);
+        }
+
+        self::vorpruefungenAmRouter($router);
+    }
+
+    /**
+     * Trägt die Vorprüfungen am Ende der Router-Gruppe `web` ein; vorhandene Einträge bleiben einfach.
+     */
+    public static function vorpruefungenAmRouter(Router $router): void
+    {
+        foreach (self::VORPRUEFUNGEN as $middleware) {
+            $router->pushMiddlewareToGroup('web', $middleware);
         }
     }
 }

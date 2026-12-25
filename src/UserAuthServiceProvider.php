@@ -264,36 +264,21 @@ class UserAuthServiceProvider extends ServiceProvider
         $router->aliasMiddleware('isAdmin', isAdmin::class);
         $router->aliasMiddleware('isDev', isDev::class);
 
-        $this->registerMiddlewarePriority($router);
-
         // Global in "web": Passwort-Ablauf erzwingen (greift erst nach bestandener 2FA, vorher ist niemand angemeldet)
-        // und Sitzungen aus der Zeit vor der sitzungsgebundenen 2FA abmelden (TwoFactorMiddleware)
-        $webMiddleware = MiddlewarePrioritaet::VORPRUEFUNGEN;
-        foreach ($webMiddleware as $middleware) {
-            $router->pushMiddlewareToGroup('web', $middleware);
-        }
+        // und Sitzungen aus der Zeit vor der sitzungsgebundenen 2FA abmelden (TwoFactorMiddleware).
+        // Hier am Router, auch ohne aufgelösten Kernel; in den Kernel über registerMiddlewarePriority.
+        MiddlewarePrioritaet::vorpruefungenAmRouter($router);
 
-        // Entsteht der HTTP-Kernel erst nach dem Booten der Provider (z. B. Testbench), überschreibt sein Konstruktor
-        // die Gruppen des Routers – dann zusätzlich im Kernel eintragen. Nur in diesem Fall (afterResolving, nicht
-        // callAfterResolving): Ein bereits erzeugter Kernel würde beim Eintragen die Gruppen erneut auf den Router
-        // schreiben und dort von anderen Paketen ergänzte Middlewares verwerfen.
-        $this->app->afterResolving(HttpKernelContract::class, static function (HttpKernelContract $kernel) use ($webMiddleware): void {
-            if (! $kernel instanceof HttpKernel || ! array_key_exists('web', $kernel->getMiddlewareGroups())) {
-                return;
-            }
-
-            foreach ($webMiddleware as $middleware) {
-                $kernel->appendMiddlewareToGroup('web', $middleware);
-            }
-        });
+        $this->registerMiddlewarePriority($router);
     }
 
     /**
-     * Vorprüfungen und Rechte-Middlewares in die Priorität von Router und Kernel (siehe MiddlewarePrioritaet).
+     * Vorprüfungen und Rechte-Middlewares in die Priorität von Router und Kernel, dazu die Vorprüfungen in die
+     * Kernel-Gruppe `web` (siehe MiddlewarePrioritaet).
      *
      * Router und Kernel führen je eine eigene Liste. Am Router sofort; den Kernel beim Auflösen: Wurde er schon
      * vor dem Boot erzeugt (`public/index.php`), sofort (callAfterResolving), sonst nach seinem Konstruktor, der die
-     * Router-Liste mit seiner eigenen überschreibt (Testbench) – dann erneut aus der Router-Liste, die zu diesem
+     * Router-Liste und -Gruppen mit seinen eigenen überschreibt (Testbench) – dann erneut aus der Router-Liste, die zu diesem
      * Zeitpunkt der Kernel-Liste samt den Einträgen früher aufgerufener afterResolving-Callbacks entspricht.
      */
     protected function registerMiddlewarePriority(Router $router): void

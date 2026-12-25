@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.1 – 2026-12-25
+
+### Behoben
+- Vorprüfungen der Gruppe `web` (`EnforcePasswordPolicy`, `TwoFactorMiddleware`) gingen neben Paketen verloren, die den HTTP-Kernel beim Start ändern (z. B. Sanctum). Das Paket trägt sie jetzt in Router und Kernel ein, je genau einmal. Wer Passwortablauf oder Zwei-Faktor eingeschaltet hat und Sanctum nutzt, bei dem greifen die Prüfungen jetzt: Personen mit abgelaufenem Passwort werden zum Ändern geschickt, alte Sitzungen ohne 2FA-Markierung abgemeldet. Ein eigener Eintrag in `bootstrap/app.php` kann entfallen, schadet aber nicht (#5171).
+- Die Seite „Passwort ändern“ zeigt den Hinweis auf das abgelaufene Passwort (`warning`) genau einmal, auch wenn `include.message` der Anwendung ihn nicht ausgibt (#5171).
+
 ## 5.1.0 – 2026-12-17
 
 ### Geändert
