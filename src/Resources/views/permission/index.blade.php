@@ -31,7 +31,7 @@
     </x-kit::card-main>
 
     @include('userauth::partials.loeschen', [
-        'titel' => 'Recht löschen',
+        'titel' => __('userauth::permission.delete_titel'),
         'body' => __('userauth::permission.delete_frage'),
         'route' => route('permission.delete', 0),
     ])

@@ -22,6 +22,7 @@ return [
 
     'id' => 'ID',
     'permission' => 'Recht',
+    'permission_intern' => 'Recht intern',
     'permission_display' => 'Recht Name',
     'no-permission' => 'Sie haben keine Berechtigung um auf diese Seite zuzugreifen.',
 
@@ -29,6 +30,8 @@ return [
     'edit' => 'ändern',
     'create' => 'erstellen',
     'delete' => 'löschen',
+    'create_tooltip' => 'Neues Recht erstellen',
+    'delete_tooltip' => 'Löschen',
 
     'group_name' => 'Rechtname intern',
     'group_display' => 'Rechtname',
@@ -36,6 +39,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Wollen Sie wirklich dieses Recht löschen?',
+    'delete_titel' => 'Recht löschen',
 
     // Meldungen
     'NameVergeben' => 'Dieser interne Name ist bereits vergeben oder kommt mehrfach vor.',

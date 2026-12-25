@@ -1,11 +1,11 @@
 @use('ITHilbert\UserAuth\Http\Formular\AlteEingabe')
 @extends('userauth::layouts.auth')
 
-@section('title', 'Login')
+@section('title', __('userauth::login.header'))
 
 @section('content')
     <div class="w-full max-w-md bg-white rounded-xl shadow-lg ring-1 ring-gray-200 px-8 py-10">
-        <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">Anmelden</h1>
+        <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">{{ __('userauth::login.anmelden') }}</h1>
         <p class="text-sm text-gray-500 text-center mb-8">{{ __('userauth::login.untertitel') }}</p>
 
         @if (session('status'))
@@ -46,7 +46,7 @@
             @php($kennungFeld ??= 'email')
             <div class="mb-5">
                 <label for="{{ $kennungFeld }}" class="block text-sm font-medium text-gray-700 mb-1">
-                    {{ $kennungLabel ?? 'E-Mail-Adresse' }}
+                    {{ $kennungLabel ?? __('userauth::registrierung.email') }}
                 </label>
                 <input
                     type="{{ $kennungTyp ?? 'email' }}"
@@ -67,7 +67,7 @@
             {{-- Passwort --}}
             <div class="mb-5">
                 <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
-                    Passwort
+                    {{ __('userauth::login.password') }}
                 </label>
                 <input
                     type="password"
@@ -105,7 +105,7 @@
                 type="submit"
                 class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm rounded-lg px-4 py-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
             >
-                Anmelden
+                {{ __('userauth::login.anmelden') }}
             </button>
         </form>
         @endif

@@ -57,6 +57,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Do you really want to delete this user?',
+    'delete_titel' => 'Delete user',
 
     // Meldungen
     'MsgAddSuccess' => 'The user has been created.',

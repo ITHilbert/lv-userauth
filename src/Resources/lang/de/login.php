@@ -31,6 +31,7 @@ return [
     'pwforgotten' => 'Passwort vergessen',
 
     'untertitel' => 'Melden Sie sich mit Ihrem Konto an',
+    'anmelden' => 'Anmelden',
     'seite_titel' => 'Anmeldung',
     'seite_text' => 'Sicher und einfach auf Ihr Konto zugreifen.',
     'merkmal_schnell' => 'Schnell',

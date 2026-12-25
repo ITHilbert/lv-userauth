@@ -1,6 +1,6 @@
 @extends('userauth::layouts.auth')
 
-@section('title', 'Neues Passwort setzen')
+@section('title', __('userauth::password.reset_titel'))
 
 @section('brand')
     <div class="mb-8 text-center">

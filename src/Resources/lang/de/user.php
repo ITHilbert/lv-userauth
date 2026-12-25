@@ -57,6 +57,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Wollen Sie wirklich diesen Benutzer löschen?',
+    'delete_titel' => 'Benutzer löschen',
 
     // Meldungen
     'MsgAddSuccess' => 'Der Benutzer wurde erfolgreich angelegt.',

@@ -17,7 +17,7 @@
         </p>
 
         <a href="{{ route('login') }}" class="inline-block mt-2 text-sm text-indigo-600 hover:text-indigo-800 hover:underline transition-colors">
-            &larr; Zurück zum Login
+            &larr; {{ __('userauth::password.zurueck_zum_login') }}
         </a>
     </div>
 @endsection

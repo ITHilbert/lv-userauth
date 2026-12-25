@@ -31,6 +31,7 @@ return [
     'pwforgotten' => 'forgotten password',
 
     'untertitel' => 'Sign in with your account',
+    'anmelden' => 'Sign in',
     'seite_titel' => 'Sign-in',
     'seite_text' => 'Access your account securely and easily.',
     'merkmal_schnell' => 'Fast',

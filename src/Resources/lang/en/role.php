@@ -28,6 +28,7 @@ return [
 
     // Lösch-Dialog
     'delete_frage' => 'Do you really want to delete this role?',
+    'delete_titel' => 'Delete role',
 
     // Meldungen
     'MsgAddSuccess' => 'Role add successfull.',

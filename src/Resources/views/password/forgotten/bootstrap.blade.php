@@ -60,7 +60,7 @@
                         <button class="btn btn-primary ms-2">Send<span class="fas fa-chevron-right ms-2"></span></button>
                       </form>
                       {{-- <a class="fs--1 fw-bold" href="#!">Still having problems?</a> --}}
-                      <a href="{{ route('login')}}" >Zurück zum Login</a>
+                      <a href="{{ route('login')}}" >{{ __('userauth::password.zurueck_zum_login') }}</a>
                     </div>
                   </div>
                 </div>

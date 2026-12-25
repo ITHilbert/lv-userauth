@@ -24,6 +24,8 @@ final class DialogDeleteTitelTest extends TestCase
     {
         parent::setUp();
 
+        $this->app->setLocale('de');
+
         View::addLocation(__DIR__.'/../../Fixtures/views');
         config(['laravelkit.theme' => 'kern']);
 
