@@ -30,6 +30,7 @@ return [
     'fehlgeschlagen_beides' => 'Die Anmeldedaten sind falsch. Bei gemeinsam genutzter E-Mail-Adresse bitte den Benutzernamen verwenden.',
     'pwforgotten' => 'Passwort vergessen',
 
+    'untertitel' => 'Melden Sie sich mit Ihrem Konto an',
     'seite_titel' => 'Anmeldung',
     'seite_text' => 'Sicher und einfach auf Ihr Konto zugreifen.',
     'merkmal_schnell' => 'Schnell',

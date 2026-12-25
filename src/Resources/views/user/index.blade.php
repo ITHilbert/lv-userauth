@@ -33,7 +33,7 @@
 
     @include('userauth::partials.loeschen', [
         'titel' => 'Benutzer löschen',
-        'body' => 'Wollen Sie wirklich diesen Benutzer löschen?',
+        'body' => __('userauth::user.delete_frage'),
         'route' => route('user.delete', 0),
     ])
 @stop

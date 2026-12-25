@@ -462,13 +462,23 @@ class UserAuthServiceProvider extends ServiceProvider
         if (config('userauth.view') == 'ressources') {
             $this->loadTranslationsFrom(resource_path('/Resources/lang/vendor/userauth'), 'userauth');
         } else {
-            $this->loadTranslationsFrom(__DIR__.'/Resources/lang', 'userauth');
+            $this->loadTranslationsFrom(__DIR__.($this->duAnsprache() ? '/Resources/lang-du' : '/Resources/lang'), 'userauth');
         }
 
         // Globale Auth-Keys (auth.failed, auth.password, auth.throttle) OHNE Namespace
         // registrieren, damit Laravels Standard-Auth-Meldungen projektübergreifend
         // übersetzt werden. App-eigene lang/-Dateien überschreiben dies bei Bedarf.
         $this->loadTranslationsFrom(__DIR__.'/Resources/lang/global', null);
+    }
+
+    /**
+     * Deutsche Texte in der Du-Form (`userauth.ansprache`)? Alles außer `du` wirkt wie `sie`.
+     */
+    private function duAnsprache(): bool
+    {
+        $ansprache = config('userauth.ansprache');
+
+        return is_string($ansprache) && mb_strtolower(trim($ansprache)) === 'du';
     }
 
     /**

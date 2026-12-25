@@ -26,6 +26,9 @@ return [
     'crud' => 'CRUD',
     'group' => 'Gruppe',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Wollen Sie wirklich diese Rolle löschen?',
+
     // Meldungen
     'MsgAddSuccess' => 'Die Rolle wurde erfolgreich angelegt.',
     'MsgEditSuccess' => 'Die Rolle wurde erfolgreich angepasst',

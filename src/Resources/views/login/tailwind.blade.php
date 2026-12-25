@@ -6,7 +6,7 @@
 @section('content')
     <div class="w-full max-w-md bg-white rounded-xl shadow-lg ring-1 ring-gray-200 px-8 py-10">
         <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">Anmelden</h1>
-        <p class="text-sm text-gray-500 text-center mb-8">Melden Sie sich mit Ihrem Konto an</p>
+        <p class="text-sm text-gray-500 text-center mb-8">{{ __('userauth::login.untertitel') }}</p>
 
         @if (session('status'))
             <div class="mb-6 bg-green-50 border border-green-200 rounded-lg p-4 text-sm text-green-700">

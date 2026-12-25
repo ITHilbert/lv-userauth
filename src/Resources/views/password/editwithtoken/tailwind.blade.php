@@ -11,7 +11,7 @@
 @section('content')
     <div class="w-full max-w-md bg-white rounded-xl shadow-lg ring-1 ring-gray-200 px-8 py-10">
         <h1 class="text-2xl font-bold text-gray-900 text-center mb-2">@lang('userauth::password.password-new')</h1>
-        <p class="text-sm text-gray-500 text-center mb-8">Geben Sie Ihr neues Passwort ein.</p>
+        <p class="text-sm text-gray-500 text-center mb-8">{{ __('userauth::password.reset_text') }}</p>
 
         @if ($errors->any())
             <div class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">

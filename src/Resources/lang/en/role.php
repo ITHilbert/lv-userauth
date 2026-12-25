@@ -26,6 +26,9 @@ return [
     'crud' => 'CRUD',
     'group' => 'group',
 
+    // Lösch-Dialog
+    'delete_frage' => 'Do you really want to delete this role?',
+
     // Meldungen
     'MsgAddSuccess' => 'Role add successfull.',
     'MsgEditSuccess' => 'Role edit successfull',

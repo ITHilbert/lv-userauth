@@ -1,5 +1,5 @@
 # Plan ansprache-du (#5356)
-Stand: Spec steht, als Nächstes test-writer
+Stand: gebaut und dokumentiert, Nachweis läuft
 Paketprüfung: gehört ins Paket, Option mit Standard `sie` (Protokoll #5356; 20 nutzende Apps, alle APP_LOCALE=de)
 Bestehende Tests: tests/Feature/PasswortAbgelaufenHinweisTest.php, tests/Feature/EnglischeErfolgsmeldungenTest.php, tests/Feature/LoeschDialogTest.php, tests/Feature/Anmeldung/AnmeldungPerPasswortTest.php
 
@@ -12,5 +12,5 @@ Bestehende Tests: tests/Feature/PasswortAbgelaufenHinweisTest.php, tests/Feature
 - `lang/global/de/auth.php` `throttle` → „Zu viele Anmeldeversuche. Bitte in :seconds Sekunden erneut versuchen.“
 
 ## Aufgaben
-- [ ] T1 (AK1–AK7) [pro] Einstellung, Du-Fassung, feste Sätze — Tests: tests/Feature/AnspracheTest.php
-- [ ] T2 README, CHANGELOG (Moderator)
+- [x] T1 (AK1–AK7) [pro] Einstellung, Du-Fassung, feste Sätze — Tests: tests/Feature/AnspracheTest.php
+- [x] T2 README, CHANGELOG (Moderator)
