@@ -47,6 +47,8 @@
                     <h5 class="mb-2">@lang('userauth::passkey.verwaltung.hinzufuegen')</h5>
                     <p class="text-700 fs--1">@lang('userauth::passkey.verwaltung.hinweis_zweitgeraet')</p>
                     <form
+                        method="POST"
+                        action="{{ route('userauth.passkey.register') }}"
                         data-passkey-registrieren
                         data-optionen-url="{{ route('userauth.passkey.register.options') }}"
                         data-registrieren-url="{{ route('userauth.passkey.register') }}"
@@ -62,6 +64,7 @@
                         data-text-abgebrochen="{{ __('userauth::passkey.registrierung_abgebrochen') }}"
                         data-text-fehler="{{ __('userauth::passkey.fehler.registrierung') }}"
                     >
+                        @csrf
                         <label class="form-label" for="passkey-name">@lang('userauth::passkey.verwaltung.name')</label>
                         <input type="text" class="form-control mb-3" id="passkey-name" name="name" maxlength="100">
                         <div id="passkey-meldung" class="text-danger fs--1 mb-3" role="alert" hidden></div>

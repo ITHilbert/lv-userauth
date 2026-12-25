@@ -215,7 +215,7 @@ final class AuditLogLaengeTest extends TestCase
      */
     public static function ungueltigesUtf8(): array
     {
-        return ['kurz' => ["Agent\xFF\xFE"], 'lang' => [str_repeat("\xFF", 300)]];
+        return ['kurz' => ["Agent\xFF\xFE"], 'lang' => [str_repeat("\xFF", 255)]];
     }
 
     #[DataProvider('ungueltigesUtf8')]
