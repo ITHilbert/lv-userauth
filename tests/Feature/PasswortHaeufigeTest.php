@@ -254,14 +254,23 @@ final class PasswortHaeufigeTest extends TestCase
         // Erste Prüfung lädt die Liste (je Prozess einmal); Gegenprobe: Regel greift.
         $this->assertFalse($this->regelPasst(self::HAEUFIG));
 
-        $start = microtime(true);
+        // CPU-Zeit dieses Prozesses statt Wanduhr: Last auf dem Rechner verfälscht die Messung sonst.
+        $start = $this->cpuSekunden();
         for ($i = 0; $i < 1000; $i++) {
             $this->regelPasst($i % 2 === 0 ? self::HAEUFIG : self::SELTEN.$i);
         }
-        $dauer = microtime(true) - $start;
+        $dauer = $this->cpuSekunden() - $start;
 
         Http::assertNothingSent();
-        $this->assertLessThan(1.0, $dauer, '1000 Prüfungen dauerten '.round($dauer, 2).' s');
+        $this->assertLessThan(1.0, $dauer, '1000 Prüfungen brauchten '.round($dauer, 2).' s CPU-Zeit');
+    }
+
+    private function cpuSekunden(): float
+    {
+        $verbrauch = getrusage();
+
+        return $verbrauch['ru_utime.tv_sec'] + $verbrauch['ru_stime.tv_sec']
+            + ($verbrauch['ru_utime.tv_usec'] + $verbrauch['ru_stime.tv_usec']) / 1_000_000;
     }
 
     // AK8
