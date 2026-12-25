@@ -1,5 +1,5 @@
 # Vorprüfungen neben Sanctum (#5171)
-Stand: umgesetzt, HTTP-Nachweis mit und ohne Cache ok, nächster Schritt Review
+Stand: gemergt, Release 5.1.1
 
 ## Gehört in ein Paket für alle?
 - Nutzende Apps: 20 (composer.lock und vendor), 19 davon mit Sanctum; nur app-nodedraw trägt die Prüfungen selbst ein.
