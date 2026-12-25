@@ -16,6 +16,7 @@ return [
 
     // Views Header
     'header_change' => 'change password',
+    'header_change_text' => 'You can change your password here.',
     'header_pw_forgotten' => 'forgotten password',
 
     'id' => 'ID',
@@ -31,6 +32,7 @@ return [
     'forgotten_text_beides' => 'Enter your username or e-mail address — we will send a reset link to the stored e-mail address. If the e-mail address is shared, please use your username.',
     'header_link_angefordert' => 'Please check your inbox',
     'link_ungueltig' => 'The password reset link is invalid or has expired. Please request a new link.',
+    'abgelaufen' => 'Your password has expired. For security reasons, please set a new one.',
     'geaendert' => 'Your password has been changed',
     'bereits_verwendet' => 'The password must not match one of your recently used passwords.',
     'haeufig' => 'This password is too common. Please choose a different one.',

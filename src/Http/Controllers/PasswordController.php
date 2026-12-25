@@ -15,6 +15,7 @@ use ITHilbert\UserAuth\Application\Passwort\PasswortZuruecksetzenAnfordern;
 use ITHilbert\UserAuth\Application\Passwort\PasswortZuruecksetzenErgebnis;
 use ITHilbert\UserAuth\Domain\Auth\AnmeldeModus;
 use ITHilbert\UserAuth\Http\Geheimfelder;
+use ITHilbert\UserAuth\Http\Middleware\EnforcePasswordPolicy;
 use ITHilbert\UserAuth\Http\PasswortAblehnung;
 use ITHilbert\UserAuth\Http\Requests\PasswortAendernRequest;
 use ITHilbert\UserAuth\Http\Requests\PasswortZuruecksetzenAnfordernRequest;
@@ -30,6 +31,11 @@ final class PasswordController
      */
     public function edit(): View
     {
+        // Die Prüfung läuft vor angehängten Sprach-Middlewares der Anwendung, erst hier steht die Sprache fest
+        if (session(EnforcePasswordPolicy::SITZUNG_ABGELAUFEN)) {
+            session()->now('warning', __('userauth::password.abgelaufen'));
+        }
+
         $breadcrumb = new Breadcrumb;
         $breadcrumb->add(trans('userauth::password.header_change'));
 

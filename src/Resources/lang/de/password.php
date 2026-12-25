@@ -16,6 +16,7 @@ return [
 
     // Views Header
     'header_change' => 'Passwort ändern',
+    'header_change_text' => 'Hier können Sie Ihr Passwort ändern.',
     'header_pw_forgotten' => 'Passwort vergessen',
 
     'id' => 'ID',
@@ -31,6 +32,7 @@ return [
     'forgotten_text_beides' => 'Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein — wir senden Ihnen einen Reset-Link an die hinterlegte E-Mail-Adresse. Bei gemeinsam genutzter E-Mail-Adresse bitte den Benutzernamen verwenden.',
     'header_link_angefordert' => 'Bitte prüfen Sie Ihren Posteingang',
     'link_ungueltig' => 'Der Link zum Zurücksetzen ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Link an.',
+    'abgelaufen' => 'Ihr Passwort ist abgelaufen. Bitte vergeben Sie aus Sicherheitsgründen ein neues.',
     'geaendert' => 'Passwort wurde geändert',
     'bereits_verwendet' => 'Das Passwort darf nicht einem der zuletzt verwendeten Passwörter entsprechen.',
     'haeufig' => 'Dieses Passwort ist zu verbreitet. Bitte wählen Sie ein anderes.',

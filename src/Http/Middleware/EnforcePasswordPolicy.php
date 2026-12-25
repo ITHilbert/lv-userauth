@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\Auth;
 
 final class EnforcePasswordPolicy
 {
+    /** Markiert die Umleitung, damit „Passwort ändern“ den Hinweis in der dann gültigen Sprache ausgibt. */
+    public const SITZUNG_ABGELAUFEN = 'userauth_passwort_abgelaufen';
+
     /**
      * Handle an incoming request.
      *
@@ -39,7 +42,8 @@ final class EnforcePasswordPolicy
 
             if ($lastChanged->diffInDays(now()) >= $daysLimit) {
                 // Passwort ist abgelaufen - User zwingen
-                session()->flash('warning', 'Dein Passwort ist abgelaufen und muss aus Sicherheitsgründen neu gesetzt werden.');
+                session()->flash('warning', __('userauth::password.abgelaufen'));
+                session()->flash(self::SITZUNG_ABGELAUFEN, true);
 
                 return redirect()->route('password.edit');
             }

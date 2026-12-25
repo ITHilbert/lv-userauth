@@ -13,7 +13,7 @@
                 <i class="fas fa-key text-indigo-500"></i>
                 @lang('userauth::password.header_change')
             </h1>
-            <p class="text-slate-500 text-sm mt-1">Hier kannst du dein persönliches Passwort aktualisieren und absichern.</p>
+            <p class="text-slate-500 text-sm mt-1">@lang('userauth::password.header_change_text')</p>
         </div>
 
         <form method="POST" action="{{ route('password.update') }}" class="p-8">
