@@ -8,7 +8,6 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -19,9 +18,6 @@ use ITHilbert\UserAuth\Infrastructure\Auth\StandardGuard;
 
 trait ThrottlesLogins
 {
-    /** Länge der Spalte `key` der Cache-Tabelle in Zeichen. */
-    private const int CACHE_SCHLUESSEL_MAX = 255;
-
     /** Request-Attribut mit dem Konto zur Kennung: Die Suche läuft je Anfrage nur einmal. */
     private const string KONTO_ATTRIBUT = 'userauth.drossel_konto';
 
@@ -95,10 +91,9 @@ trait ThrottlesLogins
      * bereinigt) und IP.
      *
      * Je Konto, weil die Kollation der Datenbank Schreibvarianten der Kennung (U+200B, Akzente, Vollbreite, ß)
-     * demselben Konto zuordnet, die als Text aber je einen eigenen Zähler hätten (#2608). Der Kontoschlüssel steht
-     * gehasht darin: feste Länge, auch bei langen String-Schlüsseln oder langem Cache-Präfix.
-     * Passt der Schlüssel aus der Kennung mit Präfix und `:timer` nicht in die Cache-Tabelle, steht stattdessen
-     * ein Hash darin (#2609).
+     * demselben Konto zuordnet, die als Text aber je einen eigenen Zähler hätten (#2608). Der Schlüssel ist immer
+     * gehasht: Kennung und IP stehen nie im Klartext im Cache (#5220), und die feste Länge passt auch bei langen
+     * Kennungen in die Cache-Tabelle (#2609).
      *
      * @return string
      */
@@ -113,12 +108,7 @@ trait ThrottlesLogins
         $schluessel = Str::lower(trim((string) $request->input($this->username()))).'|'.$request->ip();
         $bereinigt = $this->limiter()->cleanRateLimiterKey($schluessel);
 
-        // So legt der RateLimiter den längeren seiner beiden Einträge ab.
-        $eintrag = $this->cachePraefixDerDrosselung().$bereinigt.':timer';
-
-        return mb_strlen($eintrag, 'UTF-8') <= self::CACHE_SCHLUESSEL_MAX
-            ? $schluessel
-            : 'userauth-login:'.hash('sha256', $bereinigt);
+        return 'userauth-login:'.hash('sha256', $bereinigt);
     }
 
     /**
@@ -175,39 +165,6 @@ trait ThrottlesLogins
         $schluessel = $nutzer?->getAuthIdentifier();
 
         return is_int($schluessel) || is_string($schluessel) ? $schluessel : null;
-    }
-
-    /**
-     * Präfix des Stores, in dem der RateLimiter zählt. Bei `failover` kann jeder der Stores schreiben,
-     * dort zählt das längste Präfix.
-     */
-    private function cachePraefixDerDrosselung(): string
-    {
-        $store = (string) (config('cache.limiter') ?? config('cache.default'));
-
-        return config("cache.stores.{$store}.driver") === 'failover'
-            ? $this->laengstesPraefix($store)
-            : (string) Cache::store($store)->getStore()->getPrefix();
-    }
-
-    /**
-     * Aus der Konfiguration statt aus den Stores: Ein ausgefallener Store soll die Anmeldung nicht stören.
-     */
-    private function laengstesPraefix(string $failover): string
-    {
-        $laengstes = '';
-
-        foreach ((array) config("cache.stores.{$failover}.stores", []) as $store) {
-            $praefix = config("cache.stores.{$store}.driver") === 'failover'
-                ? $this->laengstesPraefix((string) $store)
-                : (string) (config("cache.stores.{$store}.prefix") ?? config('cache.prefix'));
-
-            if (mb_strlen($praefix, 'UTF-8') > mb_strlen($laengstes, 'UTF-8')) {
-                $laengstes = $praefix;
-            }
-        }
-
-        return $laengstes;
     }
 
     /**

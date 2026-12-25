@@ -12,7 +12,8 @@ use ITHilbert\UserAuth\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Regression #2609: Die Login-Drosselung zählt auch Kennungen, deren Schlüssel nicht in die Cache-Tabelle passt.
+ * Schlüssel der Login-Drosselung in der Cache-Tabelle: passt immer hinein (#2609), nie Klartext, Kennung höchstens
+ * 255 Zeichen (#5220).
  * SQLite prüft keine Spaltenlängen, darum CHECK; `insertOrIgnore` verwirft zu lange Schlüssel.
  */
 final class DrosselschluesselTest extends TestCase
@@ -47,12 +48,6 @@ final class DrosselschluesselTest extends TestCase
         return DB::table('cache')->orderBy('key')->pluck('key')->map(fn ($k): string => (string) $k)->all();
     }
 
-    /** Kennung, deren Cache-Eintrag `<Präfix><Kennung>|<IP>:timer` genau `$laenge` Zeichen hat. */
-    private function kennungFuer(int $laenge, string $praefix = self::PRAEFIX): string
-    {
-        return str_repeat('k', $laenge - strlen($praefix.'|'.self::IP.':timer'));
-    }
-
     /**
      * @param  list<string>  $schluessel
      */
@@ -65,24 +60,48 @@ final class DrosselschluesselTest extends TestCase
 
     // ------------------------------------------------------------------- AK1
 
-    #[DataProvider('modi')]
-    public function test_ak1_lange_kennung_sperrt_wie_kurze(string $modus): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function langeKennungen(): array
+    {
+        $faelle = [];
+        foreach (array_keys(self::modi()) as $modus) {
+            $faelle[$modus.' ASCII'] = [$modus, str_repeat('k', 255)];
+            $faelle[$modus.' Multibyte'] = [$modus, str_repeat('漢', 255)];
+            $faelle[$modus.' bereinigt länger'] = [$modus, str_repeat("'", 255)];
+        }
+
+        return $faelle;
+    }
+
+    // AK1, AK9: genau 255 Zeichen (nicht Bytes) werden gezählt und gesperrt wie eine kurze Kennung
+    #[DataProvider('langeKennungen')]
+    public function test_ak1_ak9_kennung_mit_255_zeichen_sperrt_wie_kurze(string $modus, string $kennung): void
     {
         $this->modus($modus);
         $feld = self::kennungsFeld($modus);
 
         $kurz = $this->versuche(6, 'unbekannt@example.test', $feld);
-        $lang = $this->versuche(6, str_repeat('k', 300).'@example.test', $feld);
+        $lang = $this->versuche(6, $kennung, $feld);
 
         $this->assertNotSame($kurz[4], $kurz[5], 'Der sechste Versuch ist gesperrt.');
         $this->assertSame($kurz, $lang);
-        $this->assertTrue($this->gesperrt(str_repeat('k', 300).'@example.test', $feld));
+        $this->assertTrue($this->gesperrt($kennung, $feld));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function ruempfe(): array
+    {
+        return ['kurz' => ['kunde'], 'lang' => [str_repeat('k', 240)]];
     }
 
     // AK1, Randfall 4
-    public function test_ak1_schreibweisen_einer_langen_kennung_teilen_einen_zaehler(): void
+    #[DataProvider('ruempfe')]
+    public function test_ak1_schreibweisen_einer_kennung_teilen_einen_zaehler(string $rumpf): void
     {
-        $rumpf = str_repeat('k', 300);
         foreach ([$rumpf.'a', strtoupper($rumpf).'A', '  '.$rumpf.'a ', $rumpf.'ä', $rumpf.'Ä'] as $kennung) {
             $this->assertFalse($this->gesperrt($kennung));
         }
@@ -94,7 +113,7 @@ final class DrosselschluesselTest extends TestCase
     // AK1, Randfall 5
     public function test_ak1_andere_lange_kennung_oder_ip_hat_eigenen_zaehler(): void
     {
-        $rumpf = str_repeat('k', 300);
+        $rumpf = str_repeat('k', 254);
         $this->versuche(5, $rumpf.'a');
 
         $this->assertTrue($this->gesperrt($rumpf.'a'));
@@ -102,7 +121,7 @@ final class DrosselschluesselTest extends TestCase
         $this->assertFalse($this->gesperrt($rumpf.'a', ip: '198.51.100.11'));
     }
 
-    // AK1, Randfall 6: langes Präfix, damit schon die Kennung eines echten Kontos gehasht wird
+    // AK1, Randfall 6: mit langem Cache-Präfix
     public function test_ak1_erfolgreiche_anmeldung_leert_den_zaehler(): void
     {
         $praefix = str_repeat('p', 170);
@@ -119,90 +138,21 @@ final class DrosselschluesselTest extends TestCase
         $this->assertSame([], $this->schluessel());
     }
 
-    // ------------------------------------------------------------------- AK3
-
-    // AK3
-    public function test_ak3_passender_schluessel_bleibt_unveraendert(): void
+    // AK1, AK8, Randfall 2: Präfix 170 + Schlüssel + `:timer` = 255, auch mit der längsten Kennung ohne Konto
+    public function test_ak1_ak8_langes_praefix_sperrt_kennung_ohne_konto(): void
     {
-        $this->versuch(' Kunde@Example.test ');
-
-        $erwartet = self::PRAEFIX.'kunde@example.test|'.self::IP;
-        $this->assertSame([$erwartet, $erwartet.':timer'], $this->schluessel());
-    }
-
-    // AK3, Randfall 1
-    public function test_ak3_255_zeichen_bleiben_unveraendert(): void
-    {
-        $kennung = $this->kennungFuer(255);
-        $this->versuch($kennung);
-
-        $erwartet = self::PRAEFIX.$kennung.'|'.self::IP;
-        $this->assertSame([$erwartet, $erwartet.':timer'], $this->schluessel());
-        $this->assertSame(255, strlen($this->schluessel()[1]));
-    }
-
-    // AK1, Randfall 1
-    public function test_ak1_256_zeichen_werden_gehasht(): void
-    {
-        $this->versuch($this->kennungFuer(256));
-
-        $this->assertGehasht($this->schluessel());
-    }
-
-    // AK1, AK3, Randfall 1: gezählt werden Zeichen, nicht Bytes
-    public function test_ak1_ak3_grenze_zaehlt_zeichen(): void
-    {
-        $kennung = str_repeat('漢', strlen($this->kennungFuer(255)));
-        $this->versuch($kennung);
-        $this->assertContains(self::PRAEFIX.$kennung.'|'.self::IP, $this->schluessel());
-
-        DB::table('cache')->delete();
-        $this->versuch($kennung.'漢');
-        $this->assertGehasht($this->schluessel());
-    }
-
-    // AK1, AK3, Randfall 2
-    public function test_ak1_ak3_laengeres_praefix_hasht_frueher(): void
-    {
-        $praefix = str_repeat('p', 100);
+        $praefix = str_repeat('p', 170);
         $this->cacheInDatenbank('testing', $praefix);
+        $kennung = str_repeat('k', 255);
 
-        $this->versuch($this->kennungFuer(255, $praefix));
-        $this->assertSame(255, strlen($this->schluessel()[1]));
+        $this->versuche(5, $kennung);
 
-        DB::table('cache')->delete();
-        $this->versuch($this->kennungFuer(256, $praefix));
         $this->assertGehasht($this->schluessel(), $praefix);
+        $this->assertTrue($this->gesperrt($kennung));
     }
 
-    // AK1, Randfall 2: es zählt das Präfix des Stores aus `cache.limiter`, nicht das des Standard-Stores
-    public function test_ak1_praefix_kommt_vom_store_des_limiters(): void
-    {
-        config()->set('cache.default', 'array');
-        config()->set('cache.limiter', 'database');
-        config()->set('cache.stores.database.prefix', str_repeat('p', 100));
-        $this->app['cache']->purge('database');
-        $this->app->forgetInstance(RateLimiter::class);
-
-        $this->versuch($this->kennungFuer(256, str_repeat('p', 100)));
-
-        $this->assertGehasht($this->schluessel(), str_repeat('p', 100));
-    }
-
-    // AK1, AK3, Randfall 3: `'` zählt als `&#039;` (6 Zeichen), so wie der RateLimiter den Schlüssel ablegt
-    public function test_ak1_ak3_laenge_nach_bereinigung(): void
-    {
-        $this->versuch(str_repeat("'", 38));
-        $erwartet = self::PRAEFIX.str_repeat('&#039;', 38).'|'.self::IP;
-        $this->assertSame([$erwartet, $erwartet.':timer'], $this->schluessel());
-
-        DB::table('cache')->delete();
-        $this->versuch(str_repeat("'", 39));
-        $this->assertGehasht($this->schluessel());
-    }
-
-    // AK3: ohne Präfix liefert der Store `null`, die Anmeldung darf daran nicht scheitern
-    public function test_ak3_ohne_praefix(): void
+    // AK8: ohne Präfix liefert der Store `null`, die Anmeldung darf daran nicht scheitern
+    public function test_ak8_ohne_praefix(): void
     {
         config()->set('cache.prefix', null);
         $this->app['cache']->purge('database');
@@ -210,14 +160,96 @@ final class DrosselschluesselTest extends TestCase
 
         $this->versuch('kunde@example.test');
 
-        $this->assertContains('kunde@example.test|'.self::IP, $this->schluessel());
+        $this->assertGehasht($this->schluessel(), '');
     }
 
-    // AK1, AK3, Randfall 3: `&` wird zu `a`, verlängert also nicht
-    public function test_ak1_ak3_ersetzte_zeichen_verlaengern_nicht(): void
-    {
-        $this->versuch(str_repeat('&', strlen($this->kennungFuer(255))));
+    // ------------------------------------------------------------------- AK8
 
-        $this->assertContains(self::PRAEFIX.str_replace('k', 'a', $this->kennungFuer(255)).'|'.self::IP, $this->schluessel());
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function kennungen(): array
+    {
+        return [
+            'email bekannt' => ['email', 'max@example.test'],
+            'email unbekannt' => ['email', 'niemand@example.test'],
+            'benutzername bekannt' => ['benutzername', 'maxmuster'],
+            'benutzername unbekannt' => ['benutzername', 'niemand'],
+            'beides bekannt per benutzername' => ['beides', 'maxmuster'],
+            'beides bekannt per email' => ['beides', 'max@example.test'],
+            'beides unbekannt' => ['beides', 'niemand@example.test'],
+        ];
+    }
+
+    // AK8 (#5220): auch nach der Sperre (6. Versuch)
+    #[DataProvider('kennungen')]
+    public function test_ak8_weder_kennung_noch_ip_stehen_im_klartext_im_cache(string $modus, string $kennung): void
+    {
+        $this->modus($modus);
+        $this->konto('maxmuster', 'max@example.test');
+
+        $this->versuche(6, $kennung, self::kennungsFeld($modus));
+
+        $zeilen = DB::table('cache')->get(['key', 'value']);
+        $this->assertCount(2, $zeilen, 'Zähler und Timer erwartet.');
+        foreach ($zeilen as $zeile) {
+            foreach ([$zeile->key, $zeile->value] as $inhalt) {
+                $this->assertStringNotContainsStringIgnoringCase($kennung, (string) $inhalt);
+                $this->assertStringNotContainsString(self::IP, (string) $inhalt);
+            }
+        }
+        $this->assertGehasht($this->schluessel());
+    }
+
+    // ------------------------------------------------------------------- AK9
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function zeichenJeModus(): array
+    {
+        $faelle = [];
+        foreach (array_keys(self::modi()) as $modus) {
+            $faelle[$modus.' ASCII'] = [$modus, 'k'];
+            $faelle[$modus.' Multibyte'] = [$modus, '漢'];
+        }
+
+        return $faelle;
+    }
+
+    // AK9 (#5220)
+    #[DataProvider('zeichenJeModus')]
+    public function test_ak9_256_zeichen_lehnt_die_validierung_ohne_kontosuche_und_zaehler_ab(string $modus, string $zeichen): void
+    {
+        $this->modus($modus);
+        $feld = self::kennungsFeld($modus);
+
+        // Gegenprobe: 255 Zeichen werden gesucht und gezählt.
+        [$fehlversuch, $suchen] = $this->versuchMitKontosuchen(str_repeat($zeichen, 255), $feld);
+        $this->assertNotSame([], $suchen);
+        $this->assertCount(2, $this->schluessel());
+        DB::table('cache')->delete();
+
+        [$abgelehnt, $suchen] = $this->versuchMitKontosuchen(str_repeat($zeichen, 256), $feld);
+
+        $this->assertSame([], $suchen, 'Suche in users trotz Überlänge.');
+        $this->assertSame([], $this->schluessel(), 'Cache-Eintrag trotz Überlänge.');
+        $this->assertSame(302, $abgelehnt[0]);
+        $this->assertSame([$feld], array_keys($abgelehnt[2]));
+        $this->assertNotSame($fehlversuch[2], $abgelehnt[2], 'Validierungsfehler statt Fehlversuch erwartet.');
+    }
+
+    /**
+     * @return array{array{int, string|null, array<string, list<string>>}, list<string>} Antwort und Abfragen auf `users`
+     */
+    private function versuchMitKontosuchen(string $kennung, string $feld): array
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $antwort = $this->versuch($kennung, $feld);
+        $abfragen = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+
+        return [$antwort, array_values(preg_grep('~\busers\b~', $abfragen) ?: [])];
     }
 }

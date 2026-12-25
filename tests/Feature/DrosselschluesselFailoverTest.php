@@ -11,12 +11,14 @@ use ITHilbert\UserAuth\Tests\Support\DrosselHilfen;
 use ITHilbert\UserAuth\Tests\TestCase;
 
 /**
- * AK1, AK3, Randfall 2 (#2609): Bei `failover` bestimmt das längste Präfix der Stores, wann gehasht wird.
+ * AK1, AK8, Randfall 2 (#2609, #5220): Die Drosselung zählt mit gehashtem Schlüssel auch über einen `failover`-Store.
  */
 final class DrosselschluesselFailoverTest extends TestCase
 {
     use DrosselHilfen;
     use RefreshDatabase;
+
+    private const KURZ = 'kunde@example.test';
 
     protected function setUp(): void
     {
@@ -49,37 +51,19 @@ final class DrosselschluesselFailoverTest extends TestCase
         $this->app->forgetInstance(RateLimiter::class);
     }
 
-    /** Kennung, deren Cache-Eintrag im Store `database` genau `$laenge` Zeichen hat. */
-    private function kennungFuer(int $laenge): string
-    {
-        return str_repeat('k', $laenge - 100 - strlen('|'.self::IP.':timer'));
-    }
-
     private function gehasht(string $kennung): string
     {
         return 'userauth-login:'.hash('sha256', $kennung.'|'.self::IP);
     }
 
-    // AK1: Der erste Store antwortet und hat das kurze Präfix, der nachrangige könnte den Schlüssel nicht ablegen.
-    public function test_ak1_laengeres_praefix_des_nachrangigen_stores_zaehlt(): void
+    // AK8
+    public function test_ak8_failover_zaehlt_unter_dem_gehashten_schluessel(): void
     {
         $this->failover(['array', 'database']);
-        $kennung = $this->kennungFuer(256);
 
-        $this->versuch($kennung);
+        $this->versuch(self::KURZ);
 
-        $this->assertSame(1, $this->app['cache']->store('array')->get($this->gehasht($kennung)));
-    }
-
-    // AK3
-    public function test_ak3_passender_schluessel_bleibt_bei_failover_unveraendert(): void
-    {
-        $this->failover(['array', 'database']);
-        $kennung = $this->kennungFuer(255);
-
-        $this->versuch($kennung);
-
-        $this->assertSame(1, $this->app['cache']->store('array')->get($kennung.'|'.self::IP));
+        $this->assertSame(1, $this->app['cache']->store('array')->get($this->gehasht(self::KURZ)));
     }
 
     // AK1: Fällt der erste Store aus, sperrt der nachrangige auch lange Kennungen.
@@ -87,22 +71,21 @@ final class DrosselschluesselFailoverTest extends TestCase
     {
         config()->set('cache.stores.kaputt', ['driver' => 'gibt-es-nicht']);
         $this->failover(['kaputt', 'database']);
-        $kennung = $this->kennungFuer(256);
+        $kennung = str_repeat('k', 255);
 
         $this->versuche(5, $kennung);
 
         $this->assertTrue($this->gesperrt($kennung));
     }
 
-    // AK1: verschachtelt
-    public function test_ak1_failover_im_failover(): void
+    // AK8: verschachtelt
+    public function test_ak8_failover_im_failover(): void
     {
         config()->set('cache.stores.innen', ['driver' => 'failover', 'stores' => ['database']]);
         $this->failover(['array', 'innen']);
-        $kennung = $this->kennungFuer(256);
 
-        $this->versuch($kennung);
+        $this->versuch(self::KURZ);
 
-        $this->assertSame(1, $this->app['cache']->store('array')->get($this->gehasht($kennung)));
+        $this->assertSame(1, $this->app['cache']->store('array')->get($this->gehasht(self::KURZ)));
     }
 }

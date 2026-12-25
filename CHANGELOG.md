@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.1.4 – 2026-12-25
+
+### Behoben
+- Bei Anmeldungen ohne eindeutiges Konto (z. B. unbekannte Kennung) standen Kennung und IP im Klartext im Schlüssel der Login-Drosselung, beim Cache-Store `database` also lesbar in der Cache-Tabelle. Der Schlüssel ist jetzt immer gehasht. Die Kennung darf in allen drei Modi höchstens 255 Zeichen haben: Anmeldungen mit mehr als 255 Zeichen werden abgelehnt und erscheinen nicht mehr als Fehlversuch im Audit-Log (#5220). Nach dem Update einmal `php artisan cache:clear` ausführen: Beim Cache-Store `database` bleiben alte Einträge im Klartext sonst liegen, weil Laravel abgelaufene Zeilen nur beim Lesen desselben Schlüssels löscht (#5232).
+- Das Formular „Passkey hinzufügen“ hatte weder `method` noch `action` noch CSRF-Feld. Es sendet jetzt per `POST` an `userauth.passkey.register` und enthält `@csrf`, in den Themes `tailwind` und `bootstrap`; das Hinzufügen über `passkey.js` bleibt unverändert (#5221).
+
 ## 5.1.3 – 2026-12-25
 
 ### Behoben
