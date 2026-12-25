@@ -1,5 +1,5 @@
 # Plan ansprache-du (#5356)
-Stand: gebaut und dokumentiert, Nachweis läuft
+Stand: Review ohne muss, bereit zum Merge
 Paketprüfung: gehört ins Paket, Option mit Standard `sie` (Protokoll #5356; 20 nutzende Apps, alle APP_LOCALE=de)
 Bestehende Tests: tests/Feature/PasswortAbgelaufenHinweisTest.php, tests/Feature/EnglischeErfolgsmeldungenTest.php, tests/Feature/LoeschDialogTest.php, tests/Feature/Anmeldung/AnmeldungPerPasswortTest.php
 
