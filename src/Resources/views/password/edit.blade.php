@@ -40,7 +40,7 @@
                             <i class="fas fa-lock text-slate-400"></i>
                         </div>
                         <input type="password" id="password-current" name="aktuelles_passwort" required autocomplete="current-password" 
-                               class="pl-10 w-full rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-sm py-2.5 transition-all @error('aktuelles_passwort') border-red-500 ring-2 ring-red-100 @enderror" 
+                               class="pl-10 w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 text-sm py-2.5 transition-all @error('aktuelles_passwort') border-red-500 ring-2 ring-red-100 @else border-slate-500 @enderror" 
                                placeholder="********">
                     </div>
                     @error('aktuelles_passwort')
@@ -60,7 +60,7 @@
                             <i class="fas fa-lock text-slate-400"></i>
                         </div>
                         <input type="password" id="password" name="password" required autocomplete="new-password" 
-                               class="pl-10 w-full rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-sm py-2.5 transition-all @error('password') border-red-500 ring-2 ring-red-100 @enderror" 
+                               class="pl-10 w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 text-sm py-2.5 transition-all @error('password') border-red-500 ring-2 ring-red-100 @else border-slate-500 @enderror" 
                                placeholder="********">
                     </div>
                     @error('password')
@@ -80,7 +80,7 @@
                             <i class="fas fa-lock text-slate-400"></i>
                         </div>
                         <input type="password" id="password-confirm" name="password_confirmation" required autocomplete="new-password" 
-                               class="pl-10 w-full rounded-lg border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-sm py-2.5 transition-all" 
+                               class="pl-10 w-full rounded-lg border bg-white text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 text-sm py-2.5 transition-all border-slate-500" 
                                placeholder="********">
                     </div>
                 </div>
