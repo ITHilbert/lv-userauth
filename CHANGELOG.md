@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.1.5 – 2026-12-25
+
+### Behoben
+- Seite „Passwort ändern“: Die Eingabefelder hatten keinen sichtbaren Rahmen und keine eigene Schriftfarbe, im dunklen Modus einer Anwendung stand so weiße Schrift auf Weiß. Rahmen, Feldgrund, Schrift und Platzhalter sind jetzt fest gesetzt, der Fokusring ist kräftiger (#5308). Nach dem Update das CSS der Anwendung neu bauen; eine veröffentlichte Kopie von `password/edit.blade.php` bleibt unverändert und muss selbst angepasst werden.
+
 ## 5.1.4 – 2026-12-25
 
 ### Behoben
