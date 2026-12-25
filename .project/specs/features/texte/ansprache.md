@@ -20,6 +20,7 @@ Per Config `userauth.ansprache` (`USERAUTH_ANSPRACHE`, Standard `sie`) stehen al
 - **AK5** Gegeben `du`, dann sind alle englischen Texte dieselben wie bei `sie`.
 - **AK6** Ein Test findet bei `du` keine Sie-Form mehr und schlägt an, wenn ein neuer Sie-Text ohne Du-Fassung dazukommt, in einer Sprachdatei oder fest in einer View bzw. im Code.
 - **AK7** Gegeben `du` und ein Start mit `config:cache` und `view:cache`, dann erscheint die Du-Form.
+- **AK8** Gegeben eine Seite mit deutschem Text, wenn die Sprache Englisch ist, dann erscheint der Text auf Englisch; auf Deutsch bleibt der Wortlaut. Kein deutscher Text der Sprachdateien steht zusätzlich fest in einer View (#5362).
 
 ## Nicht enthalten
 Andere Sprachen, Umschalten je Benutzer oder Anfrage, Änderungen am Ablauf der Anmeldung.
