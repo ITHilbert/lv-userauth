@@ -187,16 +187,24 @@ final class UserController extends Controller
     }
 
     /**
+     * Fehlt ein Feld im Request (im Formular ausgeblendet), bleibt der Wert beim Bearbeiten unverändert. Beim Anlegen –
+     * auch beim Wiederherstellen eines gelöschten Benutzers – gilt der Vorgabewert.
+     *
      * @param  array<string, mixed>  $daten
      */
     private function profilfelderSetzen(Model $user, array $daten, bool $neuanlage): void
     {
         foreach (['firstname', 'lastname', 'smallname', 'title', 'private_email', 'street', 'postcode', 'city', 'country', 'ustid', 'phone', 'phone2', 'mobile', 'fax', 'skype', 'comment'] as $feld) {
-            $user->{$feld} = $daten[$feld] ?? '';
+            if (array_key_exists($feld, $daten) || $neuanlage) {
+                $user->{$feld} = $daten[$feld] ?? '';
+            }
+        }
+        foreach (['anrede_id', 'signature_rule_id'] as $feld) {
+            if (array_key_exists($feld, $daten) || $neuanlage) {
+                $user->{$feld} = $daten[$feld] ?? '1';
+            }
         }
         // Spalten decimal NOT NULL bzw. date nullable: leer darf nicht als '' geschrieben werden.
-        // Fehlt das Feld im Request, bleibt der Wert beim Bearbeiten unverändert (beim Anlegen – auch beim
-        // Wiederherstellen eines gelöschten Benutzers – gilt der Vorgabewert).
         if (array_key_exists('hourly_rate', $daten) || $neuanlage) {
             $stundensatz = $daten['hourly_rate'] ?? null;
             $user->hourly_rate = ($stundensatz === null || $stundensatz === '') ? 0 : $stundensatz;
@@ -205,8 +213,6 @@ final class UserController extends Controller
             $geburtstag = $daten['birthday'] ?? null;
             $user->birthday = ($geburtstag === null || $geburtstag === '') ? null : $geburtstag;
         }
-        $user->anrede_id = $daten['anrede_id'] ?? '1';
-        $user->signature_rule_id = $daten['signature_rule_id'] ?? '1';
     }
 
     /**
@@ -241,8 +247,8 @@ final class UserController extends Controller
         // Benutzer laden
         $user = $this->userModel->query()->findOrFail($id);
 
-        // Neue Daten speichern
-        $user->name = $this->getName($daten);
+        // Neue Daten speichern; für den Anzeigenamen zählt bei fehlenden Feldern der gespeicherte Wert
+        $user->name = $this->getName($daten + $user->only(['name', 'firstname', 'lastname']));
         $user->email = $daten['email'];
         $user->role_id = $daten['role_id'];
         $this->benutzernameSetzen($user, $daten);
